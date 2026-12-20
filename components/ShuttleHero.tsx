@@ -1,0 +1,196 @@
+"use client";
+
+import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { WordReveal } from "@/components/Reveal";
+
+interface Size {
+  w: number;
+  h: number;
+}
+
+/** Crisp inline SVG shuttlecock icon (always rendered undistorted in CSS px). */
+function ShuttlecockGlyph() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      {/* Feathers pointing backward (-x), cork tip pointing forward (+x) along flight tangent */}
+      <g>
+        <path
+          d="M23 18 L5 10 L7 15 L4 18 L7 21 L5 26 Z"
+          fill="var(--color-fg)"
+          fillOpacity="0.9"
+          stroke="var(--color-bg)"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+        <path d="M19 16.5 L7 12.5" stroke="var(--color-bg)" strokeWidth="0.9" strokeOpacity="0.55" />
+        <path d="M19 18 L6.5 18" stroke="var(--color-bg)" strokeWidth="0.9" strokeOpacity="0.55" />
+        <path d="M19 19.5 L7 23.5" stroke="var(--color-bg)" strokeWidth="0.9" strokeOpacity="0.55" />
+        {/* Band */}
+        <path d="M21.5 14.5 C23.2 16.2 23.2 19.8 21.5 21.5" stroke="var(--color-volt)" strokeWidth="2.2" strokeLinecap="round" />
+        {/* Cork */}
+        <circle cx="25.5" cy="18" r="4.2" fill="var(--color-volt)" />
+        <circle cx="26.8" cy="16.8" r="1.2" fill="var(--color-fg)" fillOpacity="0.45" />
+      </g>
+    </svg>
+  );
+}
+
+/**
+ * Hero + next-match wrapper containing the single page scroll sequence:
+ * a shuttlecock glides along an SVG arc and lands on the next-match card.
+ * Respects prefers-reduced-motion by rendering the static landed frame.
+ */
+export function ShuttleHero({ children }: { children: ReactNode }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const pathRef = useRef<SVGPathElement>(null);
+  const shuttleRef = useRef<HTMLDivElement>(null);
+  const cardAnchorRef = useRef<HTMLDivElement>(null);
+
+  const reduced = useReducedMotion();
+  const [box, setBox] = useState<Size>({ w: 0, h: 0 });
+  const [anchorY, setAnchorY] = useState<number>(0);
+
+  // Scroll progress across the hero + card block (roughly 1 to 1.5 viewports of scroll).
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start start", "end center"],
+  });
+
+  const yearY = useTransform(scrollYProgress, [0, 1], [0, -72]);
+  const trailLength = useTransform(scrollYProgress, [0, 1], [0.18, 1]);
+
+  const measure = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const anchor = cardAnchorRef.current;
+    const nextAnchorY = anchor ? anchor.getBoundingClientRect().top - rect.top : rect.height * 0.56;
+    setBox({ w: Math.round(rect.width), h: Math.round(rect.height) });
+    setAnchorY(Math.round(nextAnchorY));
+  }, []);
+
+  useEffect(() => {
+    measure();
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [measure]);
+
+  const placeShuttle = useCallback((progress: number) => {
+    const path = pathRef.current;
+    const shuttle = shuttleRef.current;
+    if (!path || !shuttle) return;
+    const len = path.getTotalLength();
+    if (len <= 0) return;
+
+    const p = Math.max(0, Math.min(1, progress));
+    const at = p * len;
+    const pt = path.getPointAtLength(at);
+    const prev = path.getPointAtLength(Math.max(0, at - 2));
+    const next = path.getPointAtLength(Math.min(len, at + 2));
+    const deg = Math.atan2(next.y - prev.y, next.x - prev.x) * (180 / Math.PI);
+
+    shuttle.style.transform = `translate3d(${pt.x - 17}px, ${pt.y - 17}px, 0) rotate(${deg}deg)`;
+  }, []);
+
+  // Re-position whenever path geometry or reduced-motion state updates.
+  useEffect(() => {
+    if (box.w === 0) return;
+    placeShuttle(reduced ? 1 : scrollYProgress.get());
+  }, [box.w, box.h, anchorY, reduced, placeShuttle, scrollYProgress]);
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (!reduced) placeShuttle(latest);
+  });
+
+  // Compute an undistorted pixel-space arc from upper-left/mid-right hero to card top-right landing spot.
+  const isCompact = box.w < 640;
+  const startX = isCompact ? Math.round(box.w * 0.62) : Math.round(box.w * 0.42);
+  const startY = isCompact ? 18 : 30;
+  const endX = isCompact ? Math.round(box.w - 38) : Math.round(box.w - 58);
+  const endY = Math.max(startY + 80, anchorY + 2);
+  const ctrlX = isCompact ? Math.round(box.w * 1.04) : Math.round(box.w * 0.86);
+  const ctrlY = Math.max(12, Math.round(startY + (endY - startY) * 0.06));
+  const arcD = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
+
+  return (
+    <div ref={containerRef} className="relative space-y-12 pb-2 sm:space-y-16">
+      {/* Decorative SVG flight arc & shuttlecock (zero layout flow impact) */}
+      {box.w > 0 && box.h > 0 && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-x-clip">
+          <svg
+            width={box.w}
+            height={box.h}
+            viewBox={`0 0 ${box.w} ${box.h}`}
+            fill="none"
+            className="absolute inset-0"
+          >
+            {/* Subtle guide track */}
+            <path
+              d={arcD}
+              stroke="var(--color-fg)"
+              strokeOpacity="0.1"
+              strokeWidth="1.5"
+              strokeDasharray="4 6"
+            />
+            {/* Animated flight trail */}
+            <motion.path
+              ref={pathRef}
+              d={arcD}
+              stroke="var(--color-volt)"
+              strokeOpacity="0.65"
+              strokeWidth="2"
+              strokeLinecap="round"
+              style={{ pathLength: reduced ? 1 : trailLength }}
+            />
+            {/* Landing target ring on the next-match card */}
+            <circle cx={endX} cy={endY} r="7" fill="var(--color-bg)" stroke="var(--color-volt)" strokeOpacity="0.55" strokeWidth="1.5" />
+            <circle cx={endX} cy={endY} r="2.5" fill="var(--color-volt)" />
+          </svg>
+
+          {/* Undistorted shuttlecock positioned along path tangent via transform only */}
+          <div
+            ref={shuttleRef}
+            data-shuttle-state={reduced ? "landed" : "flight"}
+            className="absolute left-0 top-0 will-change-transform"
+            style={{ width: 34, height: 34 }}
+          >
+            <ShuttlecockGlyph />
+          </div>
+        </div>
+      )}
+
+      {/* Hero headline */}
+      <section className="relative pt-6 sm:pt-10">
+        <motion.div
+          aria-hidden
+          style={{ y: reduced ? 0 : yearY }}
+          className="num pointer-events-none absolute -right-2 -top-6 select-none text-[9.5rem] text-white/[0.04] sm:text-[18rem]"
+        >
+          2026
+        </motion.div>
+        <p className="eyebrow mb-3 text-volt">ব্যাডমিন্টন · ডাবলস · ২০২৬</p>
+        <h1 className="relative text-4xl font-extrabold leading-tight sm:text-6xl">
+          <WordReveal text="শ্রী শ্রী রামকানাই" />
+          <br />
+          <WordReveal text="টুর্নামেন্ট" className="text-volt" />
+        </h1>
+        <p className="relative mt-4 max-w-xl text-muted">
+          ৮টি জুটি, দুই গ্রুপ, একটি ট্রফি। সূচি, লাইভ স্কোর আর প্রতি বছরের ইতিহাস এক জায়গায়।
+        </p>
+      </section>
+
+      {/* Landing anchor directly at the top edge of the live/next-match card */}
+      <div ref={cardAnchorRef} className="relative">
+        {children}
+      </div>
+    </div>
+  );
+}

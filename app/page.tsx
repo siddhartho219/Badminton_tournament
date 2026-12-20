@@ -1,92 +1,44 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "motion/react";
 import Link from "next/link";
-import { Badge, Card, Section } from "@/components/ui";
-import { Countdown } from "@/components/Countdown";
+import { HeroMatchCard } from "@/components/HeroMatchCard";
 import { MatchRow } from "@/components/MatchRow";
-import { Reveal, WordReveal } from "@/components/Reveal";
+import { Reveal } from "@/components/Reveal";
 import { RulesCard } from "@/components/RulesCard";
-import { Scoreboard } from "@/components/Scoreboard";
-import { dateBn, dayInfo, teamName, timeBn } from "@/lib/format";
+import { ShuttleHero } from "@/components/ShuttleHero";
+import { Card, Section } from "@/components/ui";
 import { useTournament } from "@/lib/store";
 
 export default function Home() {
   const { t, ready, error } = useTournament();
-  const { scrollY } = useScroll();
-  const yearY = useTransform(scrollY, [0, 500], [0, -90]);
-
   const recent = t.views.filter((v) => v.status === "done").slice(-4).reverse();
   const m = t.next;
-  const day = m ? dayInfo(m.def.day) : null;
 
   return (
-    <div className="space-y-16">
-      <section className="relative pt-6">
-        <motion.div
-          aria-hidden
-          style={{ y: yearY }}
-          className="num pointer-events-none absolute -right-2 -top-6 select-none text-[11rem] text-white/[0.04] sm:text-[18rem]"
-        >
-          2026
-        </motion.div>
-        <p className="eyebrow mb-3 text-volt">ব্যাডমিন্টন · ডাবলস · ২০২৬</p>
-        <h1 className="text-4xl font-extrabold leading-tight sm:text-6xl">
-          <WordReveal text="শ্রী শ্রী রামকানাই" />
-          <br />
-          <WordReveal text="টুর্নামেন্ট" className="text-volt" />
-        </h1>
-        <p className="mt-4 max-w-xl text-muted">৮টি জুটি, দুই গ্রুপ, একটি ট্রফি। সূচি, লাইভ স্কোর আর প্রতি বছরের ইতিহাস এক জায়গায়।</p>
-      </section>
-
-      {error && (
-        <Card variant="ember" padding="sm" className="rounded-2xl text-sm">
-          সার্ভার থেকে ডেটা আনা যায়নি; সর্বশেষ সেভ করা তথ্য দেখানো হচ্ছে।
-        </Card>
-      )}
-
-      {!ready ? (
-        <p className="text-muted">লোড হচ্ছে…</p>
-      ) : t.champion ? (
-        <Reveal>
-          <Card variant="volt" padding="lg" className="text-center">
-            <p className="eyebrow text-volt">চ্যাম্পিয়ন ২০২৬</p>
-            <p className="mt-2 text-4xl font-extrabold sm:text-5xl">{t.champion.bn}</p>
-            {t.runnerUp && <p className="mt-2 text-muted">রানার্স-আপ: {t.runnerUp.bn}</p>}
+    <div className="space-y-14 sm:space-y-16">
+      <ShuttleHero>
+        {error && (
+          <Card variant="ember" padding="sm" className="mb-4 rounded-2xl text-sm">
+            সার্ভার থেকে ডেটা আনা যায়নি; সর্বশেষ সেভ করা তথ্য দেখানো হচ্ছে।
           </Card>
-        </Reveal>
-      ) : (
-        m && (
-          <Reveal>
-            <Card padding="lg">
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-                <p className="eyebrow text-volt">{t.live ? "এখন চলছে" : "পরের ম্যাচ"}</p>
-                <Badge variant="day" accent={day?.accent}>
-                  {day?.bn} · {dateBn(m.def.day)}
-                </Badge>
-              </div>
+        )}
 
-              {t.live ? (
-                <Link href={`/match/${m.def.id}`} className="block">
-                  <Scoreboard v={m} />
-                </Link>
-              ) : (
-                <>
-                  <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
-                    <p className="text-center text-2xl font-bold sm:text-3xl">{teamName(m.teamA, m.placeholderA)}</p>
-                    <p className="text-center text-sm text-muted">বনাম</p>
-                    <p className="text-center text-2xl font-bold sm:text-3xl">{teamName(m.teamB, m.placeholderB)}</p>
-                  </div>
-                  <div className="mt-6 flex flex-col items-center gap-3">
-                    <Countdown to={m.startsAt} />
-                    <p className="text-sm text-muted">শুরু: {timeBn(m.startsAt)}</p>
-                  </div>
-                </>
-              )}
+        {!ready ? (
+          <Card padding="lg" className="min-h-[260px] flex items-center justify-center">
+            <p className="text-muted">লোড হচ্ছে…</p>
+          </Card>
+        ) : t.champion ? (
+          <Reveal>
+            <Card variant="volt" padding="lg" className="text-center">
+              <p className="eyebrow text-volt">চ্যাম্পিয়ন ২০২৬</p>
+              <p className="mt-2 text-4xl font-extrabold sm:text-5xl">{t.champion.bn}</p>
+              {t.runnerUp && <p className="mt-2 text-muted">রানার্স-আপ: {t.runnerUp.bn}</p>}
             </Card>
           </Reveal>
-        )
-      )}
+        ) : (
+          m && <HeroMatchCard match={m} isLive={!!t.live} />
+        )}
+      </ShuttleHero>
 
       {ready && recent.length > 0 && (
         <Section title="সাম্প্রতিক ফলাফল" rule>
