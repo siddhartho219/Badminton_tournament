@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Everyone can read the tournament. Only the organizer(s) can write.
+    match /seasons/{season}/matches/{matchId} {
+      allow read: if true;
+      allow write: if request.auth != null
+        && request.auth.token.email_verified == true
+        // TODO: replace with the organizer's real Google email(s), lowercase
+        && request.auth.token.email in ['organizer@example.com']
+        // basic shape checks so a typo can't corrupt a match
+        && request.resource.data.events is string
+        && request.resource.data.events.matches('^[ab]*$')
+        && request.resource.data.events.size() < 200
+        && request.resource.data.firstServer in ['a', 'b'];
+    }
+  }
+}

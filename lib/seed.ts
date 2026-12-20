@@ -1,0 +1,79 @@
+import type { MatchDef, Team } from "./types";
+
+export const TEAMS: Team[] = [
+  { id: "a1", group: "A", bn: "বিমল–অনিক", en: "Bimal–Anik" },
+  { id: "a2", group: "A", bn: "অনুজ–জয়", en: "Anuj–Joy" },
+  { id: "a3", group: "A", bn: "বিশাল–সীমান্ত", en: "Bishal–Simanta" },
+  { id: "a4", group: "A", bn: "সৈকত–শিপু", en: "Saikat–Shipu" },
+  { id: "b1", group: "B", bn: "তীর্থ–শাওন", en: "Tirtha–Shaon" },
+  { id: "b2", group: "B", bn: "সুজিত–সঞ্জয়", en: "Sujit–Sanjay" },
+  { id: "b3", group: "B", bn: "হৃদয়–বিজয়", en: "Hridoy–Bijoy" },
+  { id: "b4", group: "B", bn: "অনুপ–বিপ্র", en: "Anup–Bipro" },
+];
+
+export const TEAM_BY_ID: Record<string, Team> = Object.fromEntries(TEAMS.map((t) => [t.id, t]));
+
+const WED = "2026-12-23";
+const FRI = "2026-12-25";
+const SAT = "2026-12-26";
+const SUN = "2026-12-27";
+
+type G = (no: number, day: string, slot: number, group: "A" | "B", a: string, b: string) => MatchDef;
+const g: G = (no, day, slot, group, a, b) => ({
+  id: `M${String(no).padStart(2, "0")}`,
+  no,
+  stage: "group",
+  group,
+  day,
+  slot,
+  teamA: a,
+  teamB: b,
+});
+
+/**
+ * Proposed 4-a-day schedule: each pair plays exactly once per day.
+ * Round 1 = Wed, Round 2 = Fri, Round 3 = Sat, knockouts = Sun.
+ * Dates/times are configured in lib/config.ts.
+ */
+export const MATCHES: MatchDef[] = [
+  // Wednesday - round 1
+  g(1, WED, 1, "A", "a1", "a2"),
+  g(2, WED, 2, "B", "b1", "b2"),
+  g(3, WED, 3, "A", "a3", "a4"),
+  g(4, WED, 4, "B", "b3", "b4"),
+  // Friday - round 2
+  g(5, FRI, 1, "A", "a1", "a3"),
+  g(6, FRI, 2, "B", "b1", "b3"),
+  g(7, FRI, 3, "A", "a2", "a4"),
+  g(8, FRI, 4, "B", "b2", "b4"),
+  // Saturday - round 3
+  g(9, SAT, 1, "A", "a1", "a4"),
+  g(10, SAT, 2, "B", "b1", "b4"),
+  g(11, SAT, 3, "A", "a2", "a3"),
+  g(12, SAT, 4, "B", "b2", "b3"),
+  // Sunday - knockouts
+  {
+    id: "M13",
+    no: 13,
+    stage: "sf",
+    day: SUN,
+    slot: 1,
+    from: { a: { kind: "rank", group: "A", rank: 1 }, b: { kind: "rank", group: "B", rank: 2 } },
+  },
+  {
+    id: "M14",
+    no: 14,
+    stage: "sf",
+    day: SUN,
+    slot: 2,
+    from: { a: { kind: "rank", group: "B", rank: 1 }, b: { kind: "rank", group: "A", rank: 2 } },
+  },
+  {
+    id: "M15",
+    no: 15,
+    stage: "final",
+    day: SUN,
+    slot: 3,
+    from: { a: { kind: "winner", match: "M13" }, b: { kind: "winner", match: "M14" } },
+  },
+];
