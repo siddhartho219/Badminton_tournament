@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "ব্যাডমিন্টন টুর্নামেন্টের সূচি, লাইভ স্কোর, গ্রুপ টেবিল ও ইতিহাস।",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="bn" className="h-full">
       <body className="flex min-h-full flex-col">

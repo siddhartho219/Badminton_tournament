@@ -50,7 +50,6 @@ Install with `npm install --legacy-peer-deps`.
 - One task = one branch (`feat/...`, `chore/...`, `fix/...`) cut from `main` unless the task says otherwise.
 - Conventional commits (`feat: ...`, `fix: ...`, `docs: ...`, `test: ...`, `chore: ...`), small and logical.
 - Stage explicit paths (`git add path1 path2`), never `git add -A`/`.`. Check `git status` and `git diff --staged` before each commit.
-- Push the BRANCH only (`git push -u origin <branch>`). The owner merges via pull request after review.
+- After the final commit of every task, push the branch with `git push -u origin <branch>`, then VERIFY it: run `git fetch origin` and compare `git rev-parse HEAD` with `git rev-parse origin/<branch>`. They must match. Record the branch name, the commit hash, and the result of this check in docs/progress/<task>.md. If the push fails, retry once. If it still fails, do not stop: keep the commits local and write PUSH-FAILED, the error message and the branch name at the top of the progress file.
 - After each task write `docs/progress/<task>.md`: what changed, how to verify (exact steps), screenshots taken, known issues, decisions made.
 - Verification means running it: build passes, tests pass, and for UI work take Playwright screenshots at 390px and 1280px.
-- If git push fails (for example authentication), do not stop: keep committing locally on the branch and record it in the progress file.
