@@ -1,33 +1,17 @@
 "use client";
 
-import { collection, doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { MotionConfig } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SEASON } from "./config";
-import { getFirebase, isFirebaseConfigured } from "./firebase";
+import { BACKEND_MODE, createRepository, type BackendMode, type MatchesMap } from "./data";
 import { buildTournament, type Tournament } from "./tournament";
-import { emptyState, type MatchState } from "./types";
-
-const LOCAL_KEY = `ramkanai:${SEASON}`;
-
-function normalize(d: Record<string, unknown>): MatchState {
-  const m = d.manual as { a?: unknown; b?: unknown } | null | undefined;
-  return {
-    ...emptyState(),
-    started: d.started === true,
-    events: typeof d.events === "string" ? d.events.replace(/[^ab]/g, "") : "",
-    firstServer: d.firstServer === "b" ? "b" : "a",
-    manual: m && typeof m.a === "number" && typeof m.b === "number" ? { a: m.a, b: m.b } : null,
-    teamA: typeof d.teamA === "string" ? d.teamA : null,
-    teamB: typeof d.teamB === "string" ? d.teamB : null,
-  };
-}
+import type { MatchState } from "./types";
 
 interface Ctx {
   t: Tournament;
   ready: boolean;
   error: string | null;
-  mode: "firebase" | "local";
+  mode: BackendMode;
   save: (matchId: string, next: MatchState) => Promise<void>;
   resetLocal: () => void;
 }
@@ -35,37 +19,15 @@ interface Ctx {
 const TournamentContext = createContext<Ctx | null>(null);
 
 export function TournamentProvider({ children }: { children: ReactNode }) {
-  const [states, setStates] = useState<Record<string, MatchState>>({});
+  const repo = useMemo(() => createRepository(BACKEND_MODE), []);
+  const [states, setStates] = useState<MatchesMap>({});
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isFirebaseConfigured) {
-      // Deferred so we never call setState synchronously inside the effect body.
-      let cancelled = false;
-      queueMicrotask(() => {
-        if (cancelled) return;
-        try {
-          const raw = localStorage.getItem(LOCAL_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw) as Record<string, Record<string, unknown>>;
-            setStates(Object.fromEntries(Object.entries(parsed).map(([k, v]) => [k, normalize(v)])));
-          }
-        } catch {
-          /* ignore corrupt local data */
-        }
-        setReady(true);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-    const fb = getFirebase()!;
-    return onSnapshot(
-      collection(fb.db, "seasons", SEASON, "matches"),
-      (snap) => {
-        const next: Record<string, MatchState> = {};
-        snap.forEach((d) => (next[d.id] = normalize(d.data())));
+    return repo.subscribe(
+      SEASON,
+      (next) => {
         setStates(next);
         setError(null);
         setReady(true);
@@ -75,34 +37,19 @@ export function TournamentProvider({ children }: { children: ReactNode }) {
         setReady(true);
       },
     );
-  }, []);
+  }, [repo]);
 
-  // Local mode: persist after every change (only once the saved data has been loaded).
-  useEffect(() => {
-    if (isFirebaseConfigured || !ready) return;
-    try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(states));
-    } catch {
-      /* storage full or blocked */
-    }
-  }, [states, ready]);
+  const save = useCallback((matchId: string, next: MatchState) => repo.save(SEASON, matchId, next), [repo]);
 
-  const save = useCallback(async (matchId: string, next: MatchState) => {
-    if (!isFirebaseConfigured) {
-      setStates((prev) => ({ ...prev, [matchId]: next }));
-      return;
-    }
-    const fb = getFirebase()!;
-    await setDoc(doc(fb.db, "seasons", SEASON, "matches", matchId), { ...next, updatedAt: serverTimestamp() });
-  }, []);
-
-  const resetLocal = useCallback(() => setStates({}), []);
+  const resetLocal = useCallback(() => {
+    repo.reset?.(SEASON);
+  }, [repo]);
 
   const t = useMemo(() => buildTournament(states), [states]);
 
   const value = useMemo<Ctx>(
-    () => ({ t, ready, error, mode: isFirebaseConfigured ? "firebase" : "local", save, resetLocal }),
-    [t, ready, error, save, resetLocal],
+    () => ({ t, ready, error, mode: repo.mode, save, resetLocal }),
+    [t, ready, error, repo.mode, save, resetLocal],
   );
 
   return (
