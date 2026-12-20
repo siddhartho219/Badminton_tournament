@@ -56,5 +56,5 @@ Updated under `docs/screenshots/` (16 files, `fullPage: true`); changed files ar
 ## Branch & push verification
 
 - **Branch**: `feat/schedule-groups` (cut from `feat/home-hero`)
-- **Commit hash (P3 changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (P3 changes)**: `1560b08b46606c188fd3836e75870c9bfc814276` (`1560b08`)
+- **Push check**: `git push -u origin feat/schedule-groups` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/feat/schedule-groups` both equaled `1560b08b46606c188fd3836e75870c9bfc814276` (**MATCH**).
