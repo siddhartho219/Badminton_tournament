@@ -50,5 +50,5 @@ Updated under `docs/screenshots/`: `bracket-390x844.png`, `bracket-1280x800.png`
 ## Branch & push verification
 
 - **Branch**: `feat/bracket-history` (cut from `feat/schedule-groups`)
-- **Commit hash (P4 changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (P4 changes)**: `dff43b3d619adcaba25b6a90ed7aaa80aa8d07e3` (`dff43b3`)
+- **Push check**: `git push -u origin feat/bracket-history` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/feat/bracket-history` both equaled `dff43b3d619adcaba25b6a90ed7aaa80aa8d07e3` (**MATCH**).
