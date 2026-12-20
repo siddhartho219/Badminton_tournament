@@ -14,6 +14,7 @@ const ROUTES = [
   { name: "bracket", path: "/bracket" },
   { name: "history", path: "/history" },
   { name: "match-M01", path: "/match/M01" },
+  { name: "tv", path: "/tv" },
   { name: "admin", path: "/admin" },
   { name: "admin-match-M01", path: "/admin/match/M01" },
 ];

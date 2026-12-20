@@ -26,35 +26,65 @@ function Digits({ value }: { value: number }) {
   );
 }
 
-export function Scoreboard({ v, compact = false }: { v: MatchView; compact?: boolean }) {
+export function Scoreboard({
+  v,
+  compact = false,
+  hero = false,
+}: {
+  v: MatchView;
+  compact?: boolean;
+  hero?: boolean;
+}) {
   const sides: Side[] = ["a", "b"];
   const label = v.callout ? (v.callout.kind === "gameBall" ? LABELS.gameBall.bn : LABELS.hope.bn) : null;
+  const numSize = compact
+    ? "text-7xl"
+    : hero
+      ? "text-[7rem] sm:text-[11rem] md:text-[12.5rem]"
+      : "text-[6.5rem] sm:text-[9rem]";
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4" aria-live="polite" aria-atomic="true">
+    <div className="grid grid-cols-2 gap-3 sm:gap-5" aria-live="polite" aria-atomic="true">
       {sides.map((s) => {
         const name = s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB);
         const isWinner = v.winner === s;
+        const isServing = v.server === s;
         const flagged = v.callout?.sides.includes(s);
         return (
           <div
             key={s}
-            className={`relative flex flex-col items-center rounded-2xl border px-3 pb-5 pt-4 text-center ${
-              isWinner ? "border-volt-line bg-volt-soft" : "border-line bg-surface-2"
+            className={`relative flex flex-col items-center rounded-2xl border px-3 pb-6 pt-5 text-center transition-colors ${
+              isWinner
+                ? "border-volt-line bg-volt-soft"
+                : flagged && v.callout?.kind === "gameBall"
+                  ? "border-ember-line bg-ember-soft"
+                  : isServing
+                    ? "border-line-strong bg-surface-2"
+                    : "border-line bg-surface-2"
             }`}
           >
-            <p className="min-h-[3.2rem] text-base font-semibold leading-snug sm:text-lg">{name}</p>
-            <p className={`num ${compact ? "text-7xl" : "text-[6.5rem] sm:text-[9rem]"} ${isWinner ? "text-volt" : ""}`}>
+            <p
+              className={`min-h-[3.2rem] leading-snug ${
+                hero ? "text-lg font-extrabold sm:text-2xl" : "text-base font-semibold sm:text-lg"
+              }`}
+            >
+              {name}
+            </p>
+            <p className={`num mt-1 ${numSize} ${isWinner ? "text-volt" : ""}`}>
               <Digits value={v.score[s]} />
             </p>
-            <div className="mt-3 flex min-h-6 flex-wrap items-center justify-center gap-2 text-xs">
-              {v.server === s && (
-                <span className="flex items-center gap-1.5 text-muted">
-                  <span aria-hidden className="pulse inline-block size-2.5 rounded-full bg-volt" /> সার্ভ
+            <div className="mt-4 flex min-h-7 flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+              {isServing && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-volt-line bg-volt-soft px-2.5 py-0.5 font-semibold text-volt">
+                  <span aria-hidden className="pulse inline-block size-2 rounded-full bg-volt" /> সার্ভ
                 </span>
               )}
               {flagged && label && v.callout && (
-                <motion.span initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                <motion.span
+                  initial={{ scale: 0.9, opacity: 0, y: 4 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                >
                   <Badge variant="status" status={v.callout.kind === "gameBall" ? "gameBall" : "hope"}>
                     {label}
                   </Badge>
