@@ -34,7 +34,7 @@
 
 ## Screenshots taken
 
-Added `tv-390x844.png`, `tv-1280x800.png` and updated `match-M01-390x844.png`, `match-M01-1280x800.png` under `docs/screenshots/`.
+Added `tv-390x844.png`, `tv-1280x800.png` and updated `match-M01-390x844.png`, `match-M01-1280x800.png`, `admin-match-M01-390x844.png`, `admin-match-M01-1280x800.png` under `docs/screenshots/`.
 
 ## Known issues
 
@@ -51,5 +51,5 @@ Added `tv-390x844.png`, `tv-1280x800.png` and updated `match-M01-390x844.png`, `
 ## Branch & push verification
 
 - **Branch**: `feat/live-tv` (cut from `chore/quality`)
-- **Commit hash (P5 changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (P5 changes)**: `96598ff7651b7713253173cace3e9b00166c9359` (`96598ff`)
+- **Push check**: `git push -u origin feat/live-tv` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/feat/live-tv` both equaled `96598ff7651b7713253173cace3e9b00166c9359` (**MATCH**).
