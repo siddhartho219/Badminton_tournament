@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { AdminGate } from "@/components/AdminGate";
 import { MatchRow } from "@/components/MatchRow";
+import { Button, PageHeader, Section } from "@/components/ui";
+import { useOrganizer } from "@/lib/auth";
 import { DAYS } from "@/lib/config";
 import { dateBn } from "@/lib/format";
-import { useOrganizer } from "@/lib/auth";
 import { useTournament } from "@/lib/store";
 
 function Inner() {
@@ -13,31 +14,42 @@ function Inner() {
   const o = useOrganizer();
   return (
     <div className="space-y-10">
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-extrabold">অ্যাডমিন: স্কোর আপডেট</h1>
-        <div className="ml-auto flex items-center gap-2 text-sm">
-          {o.email && <span className="text-muted">{o.email}</span>}
-          {o.email && (
-            <button onClick={o.signOut} className="rounded-full border border-line px-3 py-1">
-              লগআউট
-            </button>
-          )}
-          {mode === "local" && (
-            <button
-              onClick={() => confirm("এই ব্রাউজারের সব স্কোর মুছে যাবে। নিশ্চিত?") && resetLocal()}
-              className="rounded-full border border-ember/50 px-3 py-1 text-ember"
-            >
-              লোকাল ডেটা মুছুন
-            </button>
-          )}
-        </div>
-      </header>
+      <PageHeader
+        eyebrow="অর্গানাইজার"
+        title="অ্যাডমিন: স্কোর আপডেট"
+        actions={
+          <>
+            {o.email && <span className="text-sm text-muted">{o.email}</span>}
+            {o.email && (
+              <Button variant="outline" size="sm" onClick={o.signOut}>
+                লগআউট
+              </Button>
+            )}
+            {mode === "local" && (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => confirm("এই ব্রাউজারের সব স্কোর মুছে যাবে। নিশ্চিত?") && resetLocal()}
+              >
+                লোকাল ডেটা মুছুন
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {DAYS.map((d) => (
-        <section key={d.date}>
-          <h2 className="mb-3 text-xl font-bold">
-            {d.bn} <span className="text-sm font-normal text-muted">{dateBn(d.date)}</span>
-          </h2>
+        <Section
+          key={d.date}
+          accent={d.accent}
+          rule
+          title={
+            <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span>{d.bn}</span>
+              <span className="text-sm font-normal text-muted">{dateBn(d.date)}</span>
+            </span>
+          }
+        >
           <div className="space-y-2">
             {t.views
               .filter((v) => v.def.day === d.date)
@@ -45,9 +57,9 @@ function Inner() {
                 <MatchRow key={v.def.id} v={v} href={`/admin/match/${v.def.id}`} />
               ))}
           </div>
-        </section>
+        </Section>
       ))}
-      <Link href="/" className="text-sm text-muted">
+      <Link href="/" className="inline-flex min-h-[44px] items-center text-sm text-muted transition hover:text-fg">
         ← পাবলিক সাইট
       </Link>
     </div>

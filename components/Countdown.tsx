@@ -1,11 +1,12 @@
 "use client";
 
+import { Stat } from "@/components/ui";
 import { bn, parts } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 
 export function Countdown({ to }: { to: number }) {
   const now = useNow();
-  if (now === null) return <div className="h-[4.5rem]" />;
+  if (now === null) return <div className="h-[4.75rem]" />;
   if (now >= to) return <p className="text-lg font-semibold text-volt">শুরুর সময় হয়ে গেছে</p>;
   const p = parts(to - now);
   const cells: [number, string][] = [
@@ -15,11 +16,13 @@ export function Countdown({ to }: { to: number }) {
     [p.s, "সেকেন্ড"],
   ];
   return (
-    <div className="flex gap-3" aria-label="শুরুর কাউন্টডাউন">
+    <div className="grid grid-cols-4 gap-2 sm:gap-3" aria-label="শুরুর কাউন্টডাউন">
       {cells.map(([n, label]) => (
-        <div key={label} className="min-w-[4.2rem] rounded-xl bg-surface-2 px-3 py-2 text-center">
-          <div className="text-3xl font-bold leading-none">{bn(String(n).padStart(2, "0"))}</div>
-          <div className="mt-1 text-xs text-muted">{label}</div>
+        <div
+          key={label}
+          className="min-w-[4.1rem] rounded-2xl border border-line bg-surface-2 px-3 py-2.5 sm:min-w-[4.6rem]"
+        >
+          <Stat value={bn(String(n).padStart(2, "0"))} label={label} />
         </div>
       ))}
     </div>

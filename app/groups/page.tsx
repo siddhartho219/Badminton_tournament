@@ -2,6 +2,7 @@
 
 import { MatchRow } from "@/components/MatchRow";
 import { Reveal } from "@/components/Reveal";
+import { Badge, Card, PageHeader, Section } from "@/components/ui";
 import { bn } from "@/lib/format";
 import { TEAM_BY_ID } from "@/lib/seed";
 import { useTournament } from "@/lib/store";
@@ -13,57 +14,72 @@ export default function GroupsPage() {
 
   return (
     <div className="space-y-14">
-      <header>
-        <p className="eyebrow text-volt">গ্রুপ পর্ব</p>
-        <h1 className="text-4xl font-extrabold">গ্রুপ টেবিল</h1>
-        <p className="mt-2 text-muted">প্রতি গ্রুপের সেরা ২ দল সেমিফাইনালে যাবে।</p>
-      </header>
+      <PageHeader
+        eyebrow="গ্রুপ পর্ব"
+        title="গ্রুপ টেবিল"
+        description="প্রতি গ্রুপের সেরা ২ দল সেমিফাইনালে যাবে।"
+      />
 
       {(["A", "B"] as GroupId[]).map((g) => {
         const rows = t.standings[g];
         const matches = t.views.filter((v) => v.def.group === g);
         const anyTie = rows.some((r) => r.tiedWithNext);
         return (
-          <section key={g}>
+          <Section
+            key={g}
+            title={`গ্রুপ ${g}`}
+            rule
+            meta={
+              t.groupDone[g] ? (
+                <Badge variant="status" status="done">
+                  গ্রুপ শেষ
+                </Badge>
+              ) : undefined
+            }
+          >
             <Reveal>
-              <div className="mb-3 flex items-center gap-3">
-                <h2 className="text-3xl font-extrabold">গ্রুপ {g}</h2>
-                {t.groupDone[g] && <span className="rounded-full bg-white/10 px-3 py-0.5 text-xs">গ্রুপ শেষ</span>}
-              </div>
-              <div className="overflow-hidden rounded-3xl border border-line bg-surface">
-                <table className="w-full text-left">
-                  <thead className="text-xs text-muted">
-                    <tr className="border-b border-line">
-                      <th className="px-4 py-3">#</th>
-                      <th className="px-2 py-3">জুটি</th>
-                      <th className="px-2 py-3 text-center">খেলা</th>
-                      <th className="px-2 py-3 text-center">জয়</th>
-                      <th className="px-2 py-3 text-center">হার</th>
-                      <th className="px-4 py-3 text-center">ব্যবধান</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((r, i) => (
-                      <tr
-                        key={r.teamId}
-                        className={`border-b border-line last:border-0 ${i < 2 ? "bg-volt/[0.06]" : ""}`}
-                      >
-                        <td className={`px-4 py-3 font-bold ${i < 2 ? "text-volt" : "text-muted"}`}>{bn(i + 1)}</td>
-                        <td className="px-2 py-3 font-semibold">
-                          {TEAM_BY_ID[r.teamId].bn}
-                          {r.tiedWithNext && t.groupDone[g] && (
-                            <span className="ml-2 rounded bg-ember px-1.5 py-0.5 text-[0.65rem] font-bold text-bg">টাই</span>
-                          )}
-                        </td>
-                        <td className="px-2 py-3 text-center">{bn(r.played)}</td>
-                        <td className="px-2 py-3 text-center">{bn(r.won)}</td>
-                        <td className="px-2 py-3 text-center">{bn(r.lost)}</td>
-                        <td className="px-4 py-3 text-center">{r.pd > 0 ? `+${bn(r.pd)}` : r.pd < 0 ? `−${bn(-r.pd)}` : bn(0)}</td>
+              <Card padding="none" className="overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                    <thead className="text-xs text-muted">
+                      <tr className="border-b border-line">
+                        <th className="px-4 py-3">#</th>
+                        <th className="px-2 py-3">জুটি</th>
+                        <th className="px-2 py-3 text-center">খেলা</th>
+                        <th className="px-2 py-3 text-center">জয়</th>
+                        <th className="px-2 py-3 text-center">হার</th>
+                        <th className="px-4 py-3 text-center">ব্যবধান</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {rows.map((r, i) => (
+                        <tr
+                          key={r.teamId}
+                          className={`border-b border-line last:border-0 ${i < 2 ? "bg-volt-soft" : ""}`}
+                        >
+                          <td className={`px-4 py-3 font-bold ${i < 2 ? "text-volt" : "text-muted"}`}>{bn(i + 1)}</td>
+                          <td className="px-2 py-3 font-semibold">
+                            <span className="inline-flex flex-wrap items-center gap-2">
+                              <span>{TEAM_BY_ID[r.teamId].bn}</span>
+                              {r.tiedWithNext && t.groupDone[g] && (
+                                <Badge variant="status" status="tie">
+                                  টাই
+                                </Badge>
+                              )}
+                            </span>
+                          </td>
+                          <td className="px-2 py-3 text-center">{bn(r.played)}</td>
+                          <td className="px-2 py-3 text-center">{bn(r.won)}</td>
+                          <td className="px-2 py-3 text-center">{bn(r.lost)}</td>
+                          <td className="px-4 py-3 text-center">
+                            {r.pd > 0 ? `+${bn(r.pd)}` : r.pd < 0 ? `−${bn(-r.pd)}` : bn(0)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </Card>
               {anyTie && t.groupDone[g] && (
                 <p className="mt-2 text-sm text-ember">সব নিয়মেও সমান: প্লে-অফ লাগবে। অর্গানাইজার ফল জানালে সেমিফাইনালের জুটি ঠিক হবে।</p>
               )}
@@ -75,7 +91,7 @@ export default function GroupsPage() {
                 <MatchRow key={v.def.id} v={v} />
               ))}
             </div>
-          </section>
+          </Section>
         );
       })}
     </div>

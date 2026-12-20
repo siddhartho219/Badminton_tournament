@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { Badge } from "@/components/ui";
 import { LABELS } from "@/lib/config";
 import { teamName } from "@/lib/format";
 import type { MatchView } from "@/lib/tournament";
@@ -38,8 +39,8 @@ export function Scoreboard({ v, compact = false }: { v: MatchView; compact?: boo
         return (
           <div
             key={s}
-            className={`relative flex flex-col items-center rounded-2xl px-3 pb-5 pt-4 text-center ${
-              isWinner ? "bg-volt/10 ring-1 ring-volt" : "bg-surface-2"
+            className={`relative flex flex-col items-center rounded-2xl border px-3 pb-5 pt-4 text-center ${
+              isWinner ? "border-volt-line bg-volt-soft" : "border-line bg-surface-2"
             }`}
           >
             <p className="min-h-[3.2rem] text-base font-semibold leading-snug sm:text-lg">{name}</p>
@@ -48,22 +49,22 @@ export function Scoreboard({ v, compact = false }: { v: MatchView; compact?: boo
             </p>
             <div className="mt-3 flex min-h-6 flex-wrap items-center justify-center gap-2 text-xs">
               {v.server === s && (
-                <span className="flex items-center gap-1 text-muted">
-                  <span className="pulse inline-block size-2.5 rounded-full bg-volt" /> সার্ভ
+                <span className="flex items-center gap-1.5 text-muted">
+                  <span aria-hidden className="pulse inline-block size-2.5 rounded-full bg-volt" /> সার্ভ
                 </span>
               )}
-              {flagged && label && (
-                <motion.span
-                  initial={{ scale: 0.7, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  className={`rounded-full px-2.5 py-0.5 font-bold ${
-                    v.callout?.kind === "gameBall" ? "bg-ember text-bg" : "bg-white/15"
-                  }`}
-                >
-                  {label}
+              {flagged && label && v.callout && (
+                <motion.span initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                  <Badge variant="status" status={v.callout.kind === "gameBall" ? "gameBall" : "hope"}>
+                    {label}
+                  </Badge>
                 </motion.span>
               )}
-              {isWinner && <span className="rounded-full bg-volt px-2.5 py-0.5 font-bold text-bg">বিজয়ী</span>}
+              {isWinner && (
+                <Badge variant="status" status="winner">
+                  বিজয়ী
+                </Badge>
+              )}
             </div>
           </div>
         );

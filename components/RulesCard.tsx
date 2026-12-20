@@ -1,3 +1,5 @@
+import { Card, Section } from "@/components/ui";
+
 export function RulesCard() {
   const rules = [
     "প্রতি ম্যাচে একটি গেম, ১৫ পয়েন্ট। আগে ১৫ ছুঁলেই জয়, ডিউস নেই।",
@@ -8,16 +10,17 @@ export function RulesCard() {
     "প্রতি গ্রুপের সেরা ২ দল সেমিফাইনালে: A১ বনাম B২, B১ বনাম A২।",
   ];
   return (
-    <section className="rounded-3xl border border-line bg-surface p-6">
-      <h2 className="mb-3 text-xl font-bold">খেলার নিয়ম</h2>
-      <ul className="space-y-2 text-[0.95rem] text-muted">
-        {rules.map((r) => (
-          <li key={r} className="flex gap-2">
-            <span className="text-volt">▸</span>
-            <span>{r}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Card padding="lg">
+      <Section title="খেলার নিয়ম" rule>
+        <ul className="space-y-3 text-[0.95rem] text-muted">
+          {rules.map((r) => (
+            <li key={r} className="flex items-start gap-3">
+              <span aria-hidden className="mt-2 inline-block size-1.5 shrink-0 rounded-full bg-volt" />
+              <span>{r}</span>
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </Card>
   );
 }

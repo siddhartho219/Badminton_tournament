@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { Button, Card } from "@/components/ui";
 import { useOrganizer } from "@/lib/auth";
 import { useTournament } from "@/lib/store";
 
@@ -12,33 +13,33 @@ export function AdminGate({ children }: { children: ReactNode }) {
 
   if (!o.allowed) {
     return (
-      <div className="mx-auto max-w-md rounded-3xl border border-line bg-surface p-6 text-center">
+      <Card padding="lg" className="mx-auto max-w-md text-center">
         <h1 className="mb-2 text-xl font-bold">অর্গানাইজার লগইন</h1>
-        <p className="mb-4 text-sm text-muted">
+        <p className="mb-5 text-sm text-muted">
           {o.email
             ? `${o.email} এই ইমেইলের স্কোর আপডেটের অনুমতি নেই।`
             : "স্কোর আপডেট করতে শুধু অর্গানাইজার ঢুকতে পারবেন।"}
         </p>
-        <div className="flex justify-center gap-2">
-          <button onClick={o.signIn} className="rounded-full bg-volt px-5 py-2 font-bold text-bg">
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="primary" onClick={o.signIn}>
             Google দিয়ে লগইন
-          </button>
+          </Button>
           {o.email && (
-            <button onClick={o.signOut} className="rounded-full border border-line px-5 py-2">
+            <Button variant="outline" onClick={o.signOut}>
               লগআউট
-            </button>
+            </Button>
           )}
         </div>
-      </div>
+      </Card>
     );
   }
 
   return (
     <>
       {mode === "local" && (
-        <p className="mb-6 rounded-2xl border border-ember/40 bg-ember/10 px-4 py-3 text-sm">
+        <Card variant="ember" padding="sm" className="mb-6 rounded-2xl text-sm">
           <b>লোকাল মোড:</b> Firebase সেট করা নেই, তাই স্কোর শুধু এই ব্রাউজারে সেভ হচ্ছে। অন্য কেউ দেখতে পাবে না।
-        </p>
+        </Card>
       )}
       {children}
     </>
