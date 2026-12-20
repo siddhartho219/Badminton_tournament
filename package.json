@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "screenshots": "node scripts/screenshots.mjs",
-    "e2e": "node e2e/run.mjs"
+    "e2e": "node e2e/run.mjs",
+    "deploy:rules": "node scripts/deploy-rules.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anek-bangla": "^5.3.1",
