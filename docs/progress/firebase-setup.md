@@ -74,5 +74,5 @@
 ## Branch & push verification
 
 - **Branch**: `chore/firebase-setup` (cut from `feat/live-tv`)
-- **Commit hash (setup changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (setup changes)**: `d6b988e3aad30a6a904322fa9e8ff388b6f308bd` (`d6b988e`)
+- **Push check**: `git push -u origin chore/firebase-setup` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/chore/firebase-setup` both equaled `d6b988e3aad30a6a904322fa9e8ff388b6f308bd` (**MATCH**).
