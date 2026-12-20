@@ -49,5 +49,5 @@ N/A — P0 is documentation, CI configuration, and a TypeScript prop annotation 
 ## Branch & push verification
 
 - **Branch**: `chore/repo-foundation`
-- **Commit hash**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (P0 changes)**: `4c4cc4ee0a8f6bfbadeaf9993fbf30f14b7e1c8c` (`4c4cc4e`)
+- **Push check**: `git push -u origin chore/repo-foundation` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/chore/repo-foundation` both equaled `4c4cc4ee0a8f6bfbadeaf9993fbf30f14b7e1c8c` (**MATCH**).
