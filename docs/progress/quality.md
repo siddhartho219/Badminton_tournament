@@ -100,5 +100,5 @@ All 16 screenshots refreshed under `docs/screenshots/` via `npm run screenshots`
 ## Branch & push verification
 
 - **Branch**: `chore/quality` (cut from `feat/bracket-history`)
-- **Commit hash (P6 changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (P6 changes)**: `e05ad301178de938248c9e7458efafc4f9658980` (`e05ad30`)
+- **Push check**: `git push -u origin chore/quality` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/chore/quality` both equaled `e05ad301178de938248c9e7458efafc4f9658980` (**MATCH**).
