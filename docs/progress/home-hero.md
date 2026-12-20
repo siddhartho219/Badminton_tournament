@@ -61,5 +61,5 @@ Updated under `docs/screenshots/` (16 files, `fullPage: true`):
 ## Branch & push verification
 
 - **Branch**: `feat/home-hero` (cut from `feat/design-system`)
-- **Commit hash (P2 changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (P2 changes)**: `812c44b478b2d5477e9973848fe2a35ebbe7fea1` (`812c44b`)
+- **Push check**: `git push -u origin feat/home-hero` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/feat/home-hero` both equaled `812c44b478b2d5477e9973848fe2a35ebbe7fea1` (**MATCH**).
