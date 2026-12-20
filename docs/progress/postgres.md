@@ -50,5 +50,5 @@ N/A — P7 introduces backend adapters, SQL migrations, and documentation with n
 ## Branch & push verification
 
 - **Branch**: `feat/postgres` (cut from `main`)
-- **Commit hash (P7 changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Commit hash (P7 changes)**: `d428813b4201199f45d2a09ba9514ea7b5eb7d9f` (`d428813`)
+- **Push check**: `git push -u origin feat/postgres` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/feat/postgres` both equaled `d428813b4201199f45d2a09ba9514ea7b5eb7d9f` (**MATCH**).
