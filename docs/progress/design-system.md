@@ -74,6 +74,6 @@ Saved under `docs/screenshots/` (16 files, all captured at `fullPage: true`):
 
 ## Branch & push verification
 
-- **Branch**: `feat/design-system`
-- **Commit hash (P1 changes)**: *(recorded after push verification below)*
-- **Push check**: *(pending)*
+- **Branch**: `feat/design-system` (cut from `chore/repo-foundation`)
+- **Commit hash (P1 changes)**: `fa4328f603780bde030dbfa3d837d424c925999d` (`fa4328f`)
+- **Push check**: `git push -u origin feat/design-system` succeeded (exit 0); after `git fetch origin`, `git rev-parse HEAD` and `git rev-parse origin/feat/design-system` both equaled `fa4328f603780bde030dbfa3d837d424c925999d` (**MATCH**).
