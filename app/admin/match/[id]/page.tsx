@@ -60,6 +60,7 @@ function Scorer({ id }: { id: string }) {
             {(["a", "b"] as Side[]).map((s) => (
               <select
                 key={s}
+                aria-label={s === "a" ? "প্রথম জুটি নির্বাচন" : "দ্বিতীয় জুটি নির্বাচন"}
                 className="min-h-[44px] rounded-xl border border-line bg-surface-2 px-3 py-2"
                 value={(s === "a" ? st.teamA : st.teamB) ?? ""}
                 onChange={(e) => run({ ...st, [s === "a" ? "teamA" : "teamB"]: e.target.value || null })}
@@ -92,6 +93,7 @@ function Scorer({ id }: { id: string }) {
                   <button
                     key={s}
                     type="button"
+                    aria-pressed={st.firstServer === s}
                     onClick={() => run({ ...st, firstServer: s })}
                     className={`min-h-[48px] cursor-pointer rounded-xl border px-3 py-3 transition ${
                       st.firstServer === s
@@ -116,6 +118,7 @@ function Scorer({ id }: { id: string }) {
                   <button
                     key={s}
                     type="button"
+                    aria-label={`${nameOf(s)} +1 পয়েন্ট`}
                     onClick={() => rally(s)}
                     className="cursor-pointer rounded-3xl bg-volt px-3 py-8 text-center text-bg transition active:scale-[0.98]"
                   >
@@ -152,6 +155,7 @@ function Scorer({ id }: { id: string }) {
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <input
                   inputMode="numeric"
+                  aria-label={`${nameOf("a")} স্কোর`}
                   value={ma}
                   onChange={(e) => setMa(e.target.value)}
                   placeholder={nameOf("a")}
@@ -160,6 +164,7 @@ function Scorer({ id }: { id: string }) {
                 <span>–</span>
                 <input
                   inputMode="numeric"
+                  aria-label={`${nameOf("b")} স্কোর`}
                   value={mb}
                   onChange={(e) => setMb(e.target.value)}
                   placeholder={nameOf("b")}
@@ -188,9 +193,11 @@ function Scorer({ id }: { id: string }) {
       )}
 
       {err && (
-        <Card variant="ember" padding="sm" className="rounded-xl text-sm">
-          {err}
-        </Card>
+        <div role="alert">
+          <Card variant="ember" padding="sm" className="rounded-xl text-sm">
+            {err}
+          </Card>
+        </div>
       )}
     </div>
   );

@@ -14,13 +14,11 @@ export default function HistoryPage() {
   const reduced = useReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
 
-  if (!ready) return <p className="text-muted">লোড হচ্ছে…</p>;
-
-  const doneCount = t.views.filter((v) => v.status === "done").length;
+  const doneCount = ready ? t.views.filter((v) => v.status === "done").length : 0;
   const seasons = buildSeasonTimeline({
     year: SEASON,
-    champion: t.champion?.bn ?? null,
-    runnerUp: t.runnerUp?.bn ?? null,
+    champion: ready ? (t.champion?.bn ?? null) : null,
+    runnerUp: ready ? (t.runnerUp?.bn ?? null) : null,
     matchesPlayed: doneCount,
     totalMatches: t.views.length,
   });
@@ -50,7 +48,12 @@ export default function HistoryPage() {
         }
       />
 
-      <Reveal>
+      {!ready ? (
+        <div className="min-h-[45vh]">
+          <p className="text-muted">লোড হচ্ছে…</p>
+        </div>
+      ) : (
+        <Reveal>
         <div
           ref={trackRef}
           aria-label="মৌসুমের টাইমলাইন"
@@ -113,8 +116,9 @@ export default function HistoryPage() {
             );
           })}
         </div>
-        <p className="mt-1 text-xs text-muted sm:hidden">ডানে স্ক্রল করে পরের বছর দেখুন →</p>
-      </Reveal>
+          <p className="mt-1 text-xs text-muted sm:hidden">ডানে স্ক্রল করে পরের বছর দেখুন →</p>
+        </Reveal>
+      )}
     </div>
   );
 }

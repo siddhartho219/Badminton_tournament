@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/anek-bangla";
-import "@fontsource/barlow-condensed/600.css";
 import "@fontsource/barlow-condensed/700.css";
 import "./globals.css";
 import { CourtBackdrop } from "@/components/CourtBackdrop";
@@ -16,10 +15,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="bn" className="h-full">
       <body className="flex min-h-full flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-volt focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-bg"
+        >
+          মূল অংশে যান
+        </a>
         <CourtBackdrop />
         <TournamentProvider>
           <Nav />
-          <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-8">{children}</main>
+          <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-8 outline-none">
+            {children}
+          </main>
         </TournamentProvider>
         <footer className="border-t border-line py-6 text-center text-sm text-muted">
           রামকানাই টুর্নামেন্ট · প্রতি বছরের ইতিহাস এখানেই

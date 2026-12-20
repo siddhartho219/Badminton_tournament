@@ -62,8 +62,6 @@ export default function SchedulePage() {
     el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   };
 
-  if (!ready) return <p className="text-muted">লোড হচ্ছে…</p>;
-
   return (
     <div className="space-y-8">
       <PageHeader
@@ -72,106 +70,114 @@ export default function SchedulePage() {
         description="প্রতি ম্যাচ ৩০ মিনিট · দিনে ৪টি · প্রতিটি জুটি দিনে একটি করে খেলে।"
       />
 
-      {/* Sticky day tabs with scroll-spy and day accents */}
-      <nav
-        aria-label="দিনের সূচি"
-        className="sticky top-[57px] z-20 -mx-4 border-b border-line bg-bg/92 px-4 py-2 backdrop-blur-md sm:top-[61px]"
-      >
-        <div className="grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
-          {DAYS.map((d) => {
-            const isActive = activeDay === d.date;
-            const isToday = today === d.date;
-            return (
-              <button
-                key={d.date}
-                type="button"
-                onClick={() => jumpToDay(d.date)}
-                aria-pressed={isActive}
-                data-day-tab={d.date}
-                data-active={isActive ? "true" : "false"}
-                className={`relative flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-1.5 py-1.5 text-center transition sm:flex-row sm:gap-2 sm:px-4 ${
-                  isActive
-                    ? "border-line-strong bg-surface-2 text-fg"
-                    : "border-line bg-surface/70 text-muted hover:border-line-strong hover:text-fg"
-                } ${isToday ? "ring-1 ring-volt/60" : ""}`}
-              >
-                <span className="flex items-center gap-1.5 text-xs font-bold sm:text-sm">
-                  <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: d.accent }} />
-                  <span>{d.bn}</span>
-                </span>
-                {isToday && (
-                  <Badge variant="day" accent={d.accent} className="mt-0.5 px-1.5 py-0 text-[10px] sm:mt-0">
-                    আজ
-                  </Badge>
-                )}
-                {isActive && (
-                  <span
-                    aria-hidden
-                    className="absolute inset-x-3 bottom-0 h-0.5 rounded-full"
-                    style={{ background: d.accent }}
-                  />
-                )}
-              </button>
-            );
-          })}
+      {!ready ? (
+        <div className="min-h-[65vh]">
+          <p className="text-muted">লোড হচ্ছে…</p>
         </div>
-      </nav>
-
-      <div className="space-y-12">
-        {DAYS.map((d) => {
-          const matches = t.views.filter((v) => v.def.day === d.date);
-          const done = matches.filter((v) => v.status === "done").length;
-          const isToday = today === d.date;
-          return (
-            <div
-              key={d.date}
-              id={`day-${d.date}`}
-              ref={(el) => {
-                sectionRefs.current[d.date] = el;
-              }}
-              className="scroll-mt-36"
-            >
-              <Section
-                accent={d.accent}
-                rule
-                title={
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span>{d.bn}</span>
-                    <span className="text-base font-normal text-muted">{dateBn(d.date)}</span>
+      ) : (
+        <>
+          {/* Sticky day tabs with scroll-spy and day accents */}
+          <nav
+            aria-label="দিনের সূচি"
+            className="sticky top-[57px] z-20 -mx-4 border-b border-line bg-bg/92 px-4 py-2 backdrop-blur-md sm:top-[61px]"
+          >
+            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
+              {DAYS.map((d) => {
+                const isActive = activeDay === d.date;
+                const isToday = today === d.date;
+                return (
+                  <button
+                    key={d.date}
+                    type="button"
+                    onClick={() => jumpToDay(d.date)}
+                    aria-pressed={isActive}
+                    data-day-tab={d.date}
+                    data-active={isActive ? "true" : "false"}
+                    className={`relative flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-1.5 py-1.5 text-center transition sm:flex-row sm:gap-2 sm:px-4 ${
+                      isActive
+                        ? "border-line-strong bg-surface-2 text-fg"
+                        : "border-line bg-surface/70 text-muted hover:border-line-strong hover:text-fg"
+                    } ${isToday ? "ring-1 ring-volt/60" : ""}`}
+                  >
+                    <span className="flex items-center gap-1.5 text-xs font-bold sm:text-sm">
+                      <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: d.accent }} />
+                      <span>{d.bn}</span>
+                    </span>
                     {isToday && (
-                      <Badge variant="day" accent={d.accent}>
+                      <Badge variant="day" accent={d.accent} className="mt-0.5 px-1.5 py-0 text-[10px] sm:mt-0">
                         আজ
                       </Badge>
                     )}
-                  </span>
-                }
-                meta={
-                  <Badge variant="status" status={done === matches.length ? "done" : "scheduled"}>
-                    {bn(done)}/{bn(matches.length)} শেষ
-                  </Badge>
-                }
-              >
-                <div className="space-y-2">
-                  {matches.map((v, i) => {
-                    const isTarget = v.def.id === targetMatchId;
-                    return (
-                      <Reveal key={v.def.id} delay={i * 0.05}>
-                        <div
-                          id={`match-${v.def.id}`}
-                          data-next-match={isTarget ? "true" : undefined}
-                          className={`scroll-mt-36 rounded-2xl ${isTarget ? "ring-1 ring-volt-line" : ""}`}
-                        >
-                          <MatchRow v={v} />
-                        </div>
-                      </Reveal>
-                    );
-                  })}
-                </div>
-              </Section>
+                    {isActive && (
+                      <span
+                        aria-hidden
+                        className="absolute inset-x-3 bottom-0 h-0.5 rounded-full"
+                        style={{ background: d.accent }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
             </div>
-          );
-        })}
-      </div>
+          </nav>
+
+          <div className="space-y-12">
+            {DAYS.map((d) => {
+              const matches = t.views.filter((v) => v.def.day === d.date);
+              const done = matches.filter((v) => v.status === "done").length;
+              const isToday = today === d.date;
+              return (
+                <div
+                  key={d.date}
+                  id={`day-${d.date}`}
+                  ref={(el) => {
+                    sectionRefs.current[d.date] = el;
+                  }}
+                  className="scroll-mt-36"
+                >
+                  <Section
+                    accent={d.accent}
+                    rule
+                    title={
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span>{d.bn}</span>
+                        <span className="text-base font-normal text-muted">{dateBn(d.date)}</span>
+                        {isToday && (
+                          <Badge variant="day" accent={d.accent}>
+                            আজ
+                          </Badge>
+                        )}
+                      </span>
+                    }
+                    meta={
+                      <Badge variant="status" status={done === matches.length ? "done" : "scheduled"}>
+                        {bn(done)}/{bn(matches.length)} শেষ
+                      </Badge>
+                    }
+                  >
+                    <div className="space-y-2">
+                      {matches.map((v, i) => {
+                        const isTarget = v.def.id === targetMatchId;
+                        return (
+                          <Reveal key={v.def.id} delay={i * 0.05}>
+                            <div
+                              id={`match-${v.def.id}`}
+                              data-next-match={isTarget ? "true" : undefined}
+                              className={`scroll-mt-36 rounded-2xl ${isTarget ? "ring-1 ring-volt-line" : ""}`}
+                            >
+                              <MatchRow v={v} />
+                            </div>
+                          </Reveal>
+                        );
+                      })}
+                    </div>
+                  </Section>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }

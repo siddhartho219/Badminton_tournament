@@ -9,7 +9,13 @@ export function AdminGate({ children }: { children: ReactNode }) {
   const o = useOrganizer();
   const { mode, ready } = useTournament();
 
-  if (o.loading || !ready) return <p className="text-muted">লোড হচ্ছে…</p>;
+  if (o.loading || !ready) {
+    return (
+      <div className="min-h-[65vh]">
+        <p className="text-muted">লোড হচ্ছে…</p>
+      </div>
+    );
+  }
 
   if (!o.allowed) {
     return (

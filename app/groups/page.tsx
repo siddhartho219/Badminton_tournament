@@ -33,7 +33,6 @@ function FormStrip({ results }: { results: readonly ("W" | "L")[] }) {
 
 export default function GroupsPage() {
   const { t, ready } = useTournament();
-  if (!ready) return <p className="text-muted">লোড হচ্ছে…</p>;
 
   return (
     <div className="space-y-14">
@@ -43,7 +42,12 @@ export default function GroupsPage() {
         description="প্রতি গ্রুপের সেরা ২ দল সেমিফাইনালে যাবে।"
       />
 
-      {(["A", "B"] as GroupId[]).map((g) => {
+      {!ready ? (
+        <div className="min-h-[65vh]">
+          <p className="text-muted">লোড হচ্ছে…</p>
+        </div>
+      ) : (
+        (["A", "B"] as GroupId[]).map((g) => {
         const rows = t.standings[g];
         const matches = t.views.filter((v) => v.def.group === g);
         const anyTie = rows.some((r) => r.tiedWithNext);
@@ -64,15 +68,16 @@ export default function GroupsPage() {
               <Card padding="none" className="overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm sm:text-base">
+                    <caption className="sr-only">গ্রুপ {g} পয়েন্ট টেবিল</caption>
                     <thead className="text-xs text-muted">
                       <tr className="border-b border-line">
-                        <th className="px-2.5 py-3 sm:px-4">#</th>
-                        <th className="px-2 py-3">জুটি</th>
-                        <th className="px-1.5 py-3 text-center sm:px-2">খেলা</th>
-                        <th className="px-1.5 py-3 text-center sm:px-2">জয়</th>
-                        <th className="px-1.5 py-3 text-center sm:px-2">হার</th>
-                        <th className="px-2 py-3 text-center sm:px-3">ব্যবধান</th>
-                        <th className="px-2.5 py-3 text-center sm:px-4">ফর্ম</th>
+                        <th scope="col" className="px-2.5 py-3 sm:px-4">#</th>
+                        <th scope="col" className="px-2 py-3">জুটি</th>
+                        <th scope="col" className="px-1.5 py-3 text-center sm:px-2">খেলা</th>
+                        <th scope="col" className="px-1.5 py-3 text-center sm:px-2">জয়</th>
+                        <th scope="col" className="px-1.5 py-3 text-center sm:px-2">হার</th>
+                        <th scope="col" className="px-2 py-3 text-center sm:px-3">ব্যবধান</th>
+                        <th scope="col" className="px-2.5 py-3 text-center sm:px-4">ফর্ম</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -136,7 +141,8 @@ export default function GroupsPage() {
             </div>
           </Section>
         );
-      })}
+      })
+      )}
     </div>
   );
 }

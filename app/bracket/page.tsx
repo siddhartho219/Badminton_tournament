@@ -153,11 +153,10 @@ function FinalConnector({ done, reduced }: { done: boolean; reduced: boolean }) 
 export default function BracketPage() {
   const { t, ready } = useTournament();
   const reduced = Boolean(useReducedMotion());
-  if (!ready) return <p className="text-muted">লোড হচ্ছে…</p>;
 
-  const sf1 = t.byId["M13"];
-  const sf2 = t.byId["M14"];
-  const fin = t.byId["M15"];
+  const sf1 = ready ? t.byId["M13"] : null;
+  const sf2 = ready ? t.byId["M14"] : null;
+  const fin = ready ? t.byId["M15"] : null;
 
   return (
     <div className="space-y-10">
@@ -167,57 +166,63 @@ export default function BracketPage() {
         description="গ্রুপ শেষ হলে জুটিগুলো নিজে থেকেই বসে যাবে।"
       />
 
-      <Reveal>
-        <div className="flex flex-col gap-3 md:flex-row md:items-stretch md:gap-0">
-          <div className="flex flex-1 flex-col justify-around gap-4">
-            <Slot v={sf1} title="সেমিফাইনাল ১" />
-            <Slot v={sf2} title="সেমিফাইনাল ২" />
-          </div>
-
-          <SfConnector sf1Done={sf1.status === "done"} sf2Done={sf2.status === "done"} reduced={reduced} />
-
-          {/* Mobile vertical connector */}
-          <div aria-hidden className="flex justify-center md:hidden">
-            <span className={`h-6 w-0.5 rounded-full ${sf1.status === "done" || sf2.status === "done" ? "bg-volt" : "bg-line-strong"}`} />
-          </div>
-
-          <div className="flex flex-1 flex-col justify-center">
-            <Slot v={fin} title="ফাইনাল" />
-          </div>
-
-          <FinalConnector done={fin.status === "done"} reduced={reduced} />
-
-          {/* Mobile vertical connector */}
-          <div aria-hidden className="flex justify-center md:hidden">
-            <span className={`h-6 w-0.5 rounded-full ${fin.status === "done" ? "bg-volt" : "bg-line-strong"}`} />
-          </div>
-
-          <div className="flex flex-1 flex-col justify-center">
-            {t.champion ? (
-              <motion.div
-                data-champion-reveal="true"
-                initial={reduced ? false : { opacity: 0, scale: 0.94, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <Card variant="volt" padding="lg" className="rounded-2xl text-center">
-                  <TrophyIcon />
-                  <p className="eyebrow mt-3 text-volt">চ্যাম্পিয়ন {bn(SEASON)}</p>
-                  <p className="mt-2 text-2xl font-extrabold leading-tight sm:text-3xl">{t.champion.bn}</p>
-                  {t.runnerUp && <p className="mt-2 text-sm text-muted">রানার্স-আপ: {t.runnerUp.bn}</p>}
-                </Card>
-              </motion.div>
-            ) : (
-              <Card variant="default" padding="md" className="rounded-2xl text-center">
-                <TrophyIcon />
-                <p className="eyebrow mt-2 text-volt">চ্যাম্পিয়ন</p>
-                <p className="mt-1 text-xl font-bold">—</p>
-                <p className="mt-1 text-xs text-muted">ফাইনাল শেষ হলে এখানে দেখা যাবে।</p>
-              </Card>
-            )}
-          </div>
+      {!ready || !sf1 || !sf2 || !fin ? (
+        <div className="min-h-[55vh]">
+          <p className="text-muted">লোড হচ্ছে…</p>
         </div>
-      </Reveal>
+      ) : (
+        <Reveal>
+          <div className="flex flex-col gap-3 md:flex-row md:items-stretch md:gap-0">
+            <div className="flex flex-1 flex-col justify-around gap-4">
+              <Slot v={sf1} title="সেমিফাইনাল ১" />
+              <Slot v={sf2} title="সেমিফাইনাল ২" />
+            </div>
+
+            <SfConnector sf1Done={sf1.status === "done"} sf2Done={sf2.status === "done"} reduced={reduced} />
+
+            {/* Mobile vertical connector */}
+            <div aria-hidden className="flex justify-center md:hidden">
+              <span className={`h-6 w-0.5 rounded-full ${sf1.status === "done" || sf2.status === "done" ? "bg-volt" : "bg-line-strong"}`} />
+            </div>
+
+            <div className="flex flex-1 flex-col justify-center">
+              <Slot v={fin} title="ফাইনাল" />
+            </div>
+
+            <FinalConnector done={fin.status === "done"} reduced={reduced} />
+
+            {/* Mobile vertical connector */}
+            <div aria-hidden className="flex justify-center md:hidden">
+              <span className={`h-6 w-0.5 rounded-full ${fin.status === "done" ? "bg-volt" : "bg-line-strong"}`} />
+            </div>
+
+            <div className="flex flex-1 flex-col justify-center">
+              {t.champion ? (
+                <motion.div
+                  data-champion-reveal="true"
+                  initial={reduced ? false : { opacity: 0, scale: 0.94, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <Card variant="volt" padding="lg" className="rounded-2xl text-center">
+                    <TrophyIcon />
+                    <p className="eyebrow mt-3 text-volt">চ্যাম্পিয়ন {bn(SEASON)}</p>
+                    <p className="mt-2 text-2xl font-extrabold leading-tight sm:text-3xl">{t.champion.bn}</p>
+                    {t.runnerUp && <p className="mt-2 text-sm text-muted">রানার্স-আপ: {t.runnerUp.bn}</p>}
+                  </Card>
+                </motion.div>
+              ) : (
+                <Card variant="default" padding="md" className="rounded-2xl text-center">
+                  <TrophyIcon />
+                  <p className="eyebrow mt-2 text-volt">চ্যাম্পিয়ন</p>
+                  <p className="mt-1 text-xl font-bold">—</p>
+                  <p className="mt-1 text-xs text-muted">ফাইনাল শেষ হলে এখানে দেখা যাবে।</p>
+                </Card>
+              )}
+            </div>
+          </div>
+        </Reveal>
+      )}
     </div>
   );
 }

@@ -33,9 +33,9 @@ export function Nav() {
                 key={l.href}
                 href={l.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full px-2 text-[13px] transition sm:px-3 sm:text-sm ${
-                  active ? "bg-white/10 font-semibold text-fg" : "text-muted hover:text-fg"
-                }`}
+                className={`inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full text-[13px] transition sm:px-3 sm:text-sm ${
+                  t.live ? "px-1.5" : "px-2"
+                } ${active ? "bg-white/10 font-semibold text-fg" : "text-muted hover:text-fg"}`}
               >
                 {l.label}
               </Link>
@@ -43,8 +43,12 @@ export function Nav() {
           })}
         </nav>
         {t.live && (
-          <Link href={`/match/${t.live.def.id}`} className="inline-flex min-h-[44px] shrink-0 items-center">
-            <Badge variant="status" status="live" pulse className="px-2.5 py-1 sm:px-3">
+          <Link
+            href={`/match/${t.live.def.id}`}
+            aria-label="লাইভ ম্যাচ দেখুন"
+            className="inline-flex min-h-[44px] shrink-0 items-center"
+          >
+            <Badge variant="status" status="live" pulse className="px-2 py-1 sm:px-3">
               লাইভ
             </Badge>
           </Link>

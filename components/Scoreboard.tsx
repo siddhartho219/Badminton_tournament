@@ -31,7 +31,7 @@ export function Scoreboard({ v, compact = false }: { v: MatchView; compact?: boo
   const label = v.callout ? (v.callout.kind === "gameBall" ? LABELS.gameBall.bn : LABELS.hope.bn) : null;
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4" aria-live="polite" aria-atomic="true">
       {sides.map((s) => {
         const name = s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB);
         const isWinner = v.winner === s;
