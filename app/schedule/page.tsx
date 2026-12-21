@@ -3,7 +3,6 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MatchRow } from "@/components/MatchRow";
-import { Reveal } from "@/components/Reveal";
 import { Badge, Card, PageHeader, Section } from "@/components/ui";
 import { DAYS } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
@@ -19,6 +18,7 @@ export default function SchedulePage() {
   const reduced = useReducedMotion();
 
   const [activeDay, setActiveDay] = useState<string>(DAYS[0].date);
+  const [dayReplay, setDayReplay] = useState<Record<string, number>>({});
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const autoScrolledRef = useRef(false);
 
@@ -59,6 +59,7 @@ export default function SchedulePage() {
 
   const jumpToDay = (date: string) => {
     setActiveDay(date);
+    setDayReplay((prev) => ({ ...prev, [date]: (prev[date] ?? 0) + 1 }));
     const el = sectionRefs.current[date];
     if (!el) return;
     el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
@@ -100,29 +101,33 @@ export default function SchedulePage() {
                     aria-pressed={isActive}
                     data-day-tab={d.date}
                     data-active={isActive ? "true" : "false"}
-                    className={`relative flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-1 py-1.5 text-center transition sm:flex-row sm:gap-2 sm:px-4 ${
+                    className={`relative flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-1 py-1.5 text-center transition-colors sm:flex-row sm:gap-2 sm:px-4 ${
                       isActive
-                        ? "border-line-strong bg-surface-2 text-fg"
+                        ? "border-transparent text-fg"
                         : "border-line bg-surface/70 text-muted hover:border-line-strong hover:text-fg"
                     } ${isToday ? "ring-1 ring-volt/60" : ""}`}
                   >
-                    <span className="flex items-center gap-1 text-[11px] font-bold leading-[1.2] sm:gap-1.5 sm:text-sm">
+                    {isActive && (
+                      <motion.span
+                        layoutId="schedule-day-pill"
+                        aria-hidden
+                        transition={springOrInstant(reduced, NAV_SPRING)}
+                        className="absolute inset-0 rounded-2xl border border-line-strong bg-surface-2"
+                      >
+                        <span
+                          className="absolute inset-x-3 bottom-0 h-0.5 rounded-full"
+                          style={{ background: d.accent }}
+                        />
+                      </motion.span>
+                    )}
+                    <span className="relative z-10 flex items-center gap-1 text-[11px] font-bold leading-[1.2] sm:gap-1.5 sm:text-sm">
                       <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: d.accent }} />
                       <span className="whitespace-nowrap">{dayName(d.date)}</span>
                     </span>
                     {isToday && (
-                      <Badge variant="day" accent={d.accent} className="mt-0.5 px-1.5 py-0 text-[10px] sm:mt-0">
+                      <Badge variant="day" accent={d.accent} className="relative z-10 mt-0.5 px-1.5 py-0 text-[10px] sm:mt-0">
                         {tr.schedule.today}
                       </Badge>
-                    )}
-                    {isActive && (
-                      <motion.span
-                        layoutId="schedule-day-indicator"
-                        aria-hidden
-                        transition={springOrInstant(reduced, NAV_SPRING)}
-                        className="absolute inset-x-3 bottom-0 h-0.5 rounded-full"
-                        style={{ background: d.accent }}
-                      />
                     )}
                   </button>
                 );
@@ -167,8 +172,16 @@ export default function SchedulePage() {
                     <div className="space-y-2">
                       {matches.map((v, i) => {
                         const isTarget = v.def.id === targetMatchId;
+                        const replayKey = dayReplay[d.date] ?? 0;
                         return (
-                          <Reveal key={v.def.id} delay={i * 0.05}>
+                          <motion.div
+                            key={`${v.def.id}-${replayKey}`}
+                            initial={reduced ? false : { opacity: 0, y: 12 }}
+                            animate={replayKey > 0 ? { opacity: 1, y: 0 } : undefined}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={REVEAL_VIEWPORT}
+                            transition={broadcastTransition(reduced, 0.24, i * 0.035)}
+                          >
                             <div
                               id={`match-${v.def.id}`}
                               data-next-match={isTarget ? "true" : undefined}
@@ -176,7 +189,7 @@ export default function SchedulePage() {
                             >
                               <MatchRow v={v} />
                             </div>
-                          </Reveal>
+                          </motion.div>
                         );
                       })}
                     </div>
@@ -202,7 +215,7 @@ export default function SchedulePage() {
                       whileInView={{ scaleX: 1 }}
                       viewport={REVEAL_VIEWPORT}
                       transition={broadcastTransition(reduced, 0.55)}
-                      className="h-[3px] w-full origin-left bg-volt/80"
+                      className="volt-hairline-shimmer h-[3px] w-full origin-left bg-volt/85"
                     />
                     <div className="space-y-4 p-4 sm:p-6">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
@@ -231,7 +244,13 @@ export default function SchedulePage() {
                         {koMatches.map((v, i) => {
                           const isTarget = v.def.id === targetMatchId;
                           return (
-                            <Reveal key={v.def.id} delay={i * 0.05}>
+                            <motion.div
+                              key={v.def.id}
+                              initial={reduced ? false : { opacity: 0, y: 12 }}
+                              whileInView={{ opacity: 1, y: 0 }}
+                              viewport={REVEAL_VIEWPORT}
+                              transition={broadcastTransition(reduced, 0.24, i * 0.035)}
+                            >
                               <div
                                 id={`match-${v.def.id}`}
                                 data-next-match={isTarget ? "true" : undefined}
@@ -239,7 +258,7 @@ export default function SchedulePage() {
                               >
                                 <MatchRow v={v} />
                               </div>
-                            </Reveal>
+                            </motion.div>
                           );
                         })}
                       </div>
