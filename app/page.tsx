@@ -5,19 +5,19 @@ import Link from "next/link";
 import { HeroMatchCard } from "@/components/HeroMatchCard";
 import { MatchRow } from "@/components/MatchRow";
 import { Reveal } from "@/components/Reveal";
-import { RulesCard } from "@/components/RulesCard";
 import { ShuttleHero } from "@/components/ShuttleHero";
 import { HeroMatchSkeleton } from "@/components/Skeleton";
 import { Card, Section } from "@/components/ui";
+import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/lib/store";
 
-const QUICK_LINKS = [
-  { href: "/schedule", title: "পুরো সূচি", sub: "কে কার বিপক্ষে, কখন", icon: "schedule" },
-  { href: "/groups", title: "গ্রুপ টেবিল", sub: "কারা সেমিফাইনালের পথে", icon: "groups" },
-  { href: "/bracket", title: "নকআউট", sub: "সেমিফাইনাল ও ফাইনাল", icon: "bracket" },
+const QUICK_KEYS = [
+  { href: "/schedule", key: "schedule" },
+  { href: "/groups", key: "groups" },
+  { href: "/bracket", key: "bracket" },
 ] as const;
 
-function QuickIcon({ kind }: { kind: (typeof QUICK_LINKS)[number]["icon"] }) {
+function QuickIcon({ kind }: { kind: (typeof QUICK_KEYS)[number]["key"] }) {
   switch (kind) {
     case "schedule":
       return (
@@ -44,6 +44,7 @@ function QuickIcon({ kind }: { kind: (typeof QUICK_LINKS)[number]["icon"] }) {
 
 export default function Home() {
   const { t, ready, error } = useTournament();
+  const { tr, lang } = useI18n();
   const recent = t.views.filter((v) => v.status === "done").slice(-4).reverse();
   const m = t.next;
 
@@ -52,7 +53,7 @@ export default function Home() {
       <ShuttleHero>
         {error && (
           <Card variant="ember" padding="sm" className="mb-4 rounded-2xl text-sm">
-            সার্ভার থেকে ডেটা আনা যায়নি; সর্বশেষ সেভ করা তথ্য দেখানো হচ্ছে।
+            {tr.hero.loadError}
           </Card>
         )}
 
@@ -75,9 +76,15 @@ export default function Home() {
               transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             >
               <Card variant="volt" padding="lg" className="text-center">
-                <p className="eyebrow text-volt">চ্যাম্পিয়ন ২০২৬</p>
-                <p className="mt-2 text-4xl font-extrabold leading-[1.2] sm:text-5xl">{t.champion.bn}</p>
-                {t.runnerUp && <p className="mt-2 text-muted">রানার্স-আপ: {t.runnerUp.bn}</p>}
+                <p className="eyebrow text-volt">{tr.hero.championYear}</p>
+                <p className="mt-2 text-4xl font-extrabold leading-[1.2] sm:text-5xl">
+                  {lang === "en" ? t.champion.en : t.champion.bn}
+                </p>
+                {t.runnerUp && (
+                  <p className="mt-2 text-muted">
+                    {tr.hero.runnerUp}: {lang === "en" ? t.runnerUp.en : t.runnerUp.bn}
+                  </p>
+                )}
               </Card>
             </motion.div>
           ) : (
@@ -97,21 +104,23 @@ export default function Home() {
 
       <Reveal>
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
-          {QUICK_LINKS.map((c) => (
+          {QUICK_KEYS.map((c) => (
             <Link key={c.href} href={c.href} className="group block min-w-0">
               <Card
                 padding="none"
                 className="surface-hairline flex h-full min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl border-hairline px-2 py-3 text-center transition group-hover:border-volt-line group-hover:bg-surface-2 sm:min-h-[104px] sm:items-start sm:justify-between sm:p-5 sm:text-left"
               >
-                <QuickIcon kind={c.icon} />
+                <QuickIcon kind={c.key} />
                 <div className="min-w-0">
                   <p className="text-[13px] font-bold leading-[1.25] text-fg sm:text-lg">
-                    {c.title}
+                    {tr.hero.quick[c.key].title}
                     <span aria-hidden className="ml-1 hidden transition group-hover:translate-x-1 sm:inline-block">
                       →
                     </span>
                   </p>
-                  <p className="mt-1 hidden text-sm leading-[1.5] text-muted sm:block">{c.sub}</p>
+                  <p className="mt-1 hidden text-sm leading-[1.5] text-muted sm:block">
+                    {tr.hero.quick[c.key].sub}
+                  </p>
                 </div>
               </Card>
             </Link>
@@ -120,7 +129,7 @@ export default function Home() {
       </Reveal>
 
       {ready && recent.length > 0 && (
-        <Section title="সাম্প্রতিক ফলাফল" rule>
+        <Section title={tr.hero.recentTitle} rule>
           <div className="space-y-2">
             {recent.map((v, i) => (
               <Reveal key={v.def.id} delay={i * 0.05}>
@@ -130,10 +139,6 @@ export default function Home() {
           </div>
         </Section>
       )}
-
-      <Reveal>
-        <RulesCard />
-      </Reveal>
     </div>
   );
 }

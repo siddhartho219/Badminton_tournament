@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Nav } from "@/components/Nav";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Switches between normal site chrome (skip link, Nav, constrained main, footer)
@@ -10,6 +11,7 @@ import { Nav } from "@/components/Nav";
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { tr } = useI18n();
   const isTv = pathname === "/tv" || pathname.startsWith("/tv/");
 
   if (isTv) {
@@ -26,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-volt focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-bg"
       >
-        মূল অংশে যান
+        {tr.skipToMain}
       </a>
       <Nav />
       <main
@@ -38,7 +40,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       <footer className="border-t border-line pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-5 text-center text-xs leading-relaxed text-muted md:py-6">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4">
-          <span>রামকানাই টুর্নামেন্ট</span>
+          <span>{tr.footer.brand}</span>
           <span aria-hidden className="text-line-strong">·</span>
           <span>
             Developed by{" "}

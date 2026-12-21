@@ -3,6 +3,7 @@
 import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WordReveal } from "@/components/Reveal";
+import { useI18n } from "@/lib/i18n";
 
 interface Size {
   w: number;
@@ -48,6 +49,7 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
   const cardAnchorRef = useRef<HTMLDivElement>(null);
 
   const reduced = useReducedMotion();
+  const { tr } = useI18n();
   const [box, setBox] = useState<Size>({ w: 0, h: 0 });
   const [anchorY, setAnchorY] = useState<number>(0);
 
@@ -197,14 +199,14 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
         >
           2026
         </motion.div>
-        <p className="eyebrow mb-2.5 text-volt sm:mb-3">ব্যাডমিন্টন · ডাবলস · ২০২৬</p>
+        <p className="eyebrow mb-2.5 text-volt sm:mb-3">{tr.hero.eyebrow}</p>
         <h1 className="relative text-4xl font-extrabold leading-[1.22] sm:text-6xl">
-          <WordReveal text="শ্রী শ্রী রামকানাই" />
+          <WordReveal key={`l1-${tr.hero.titleLine1}`} text={tr.hero.titleLine1} />
           <br />
-          <WordReveal text="টুর্নামেন্ট" className="text-volt" />
+          <WordReveal key={`l2-${tr.hero.titleLine2}`} text={tr.hero.titleLine2} className="text-volt" />
         </h1>
         <p className="relative mt-3.5 max-w-xl leading-[1.6] text-muted sm:mt-4">
-          ৮টি জুটি, দুই গ্রুপ, একটি ট্রফি। সূচি, লাইভ স্কোর আর প্রতি বছরের ইতিহাস এক জায়গায়।
+          {tr.hero.subtitle}
         </p>
       </section>
 

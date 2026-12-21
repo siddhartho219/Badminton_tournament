@@ -1,4 +1,4 @@
-import { DAYS, MATCH_MINUTES, TZ_OFFSET } from "./config";
+import { DAYS, MATCH_GAP_MINUTES, MATCH_MINUTES, TZ_OFFSET } from "./config";
 import { calloutOf, replay, serverOf, type Callout } from "./rules";
 import { MATCHES, TEAM_BY_ID, TEAMS } from "./seed";
 import { computeStandings, type Result, type Row } from "./standings";
@@ -35,8 +35,8 @@ export interface Tournament {
 
 export function startsAtOf(def: MatchDef): number {
   const day = DAYS.find((d) => d.date === def.day);
-  const start = day?.start ?? "17:00";
-  return Date.parse(`${def.day}T${start}:00${TZ_OFFSET}`) + (def.slot - 1) * MATCH_MINUTES * 60_000;
+  const start = day?.start ?? "21:00";
+  return Date.parse(`${def.day}T${start}:00${TZ_OFFSET}`) + (def.slot - 1) * (MATCH_MINUTES + MATCH_GAP_MINUTES) * 60_000;
 }
 
 function placeholderFor(src: SlotSource): string {

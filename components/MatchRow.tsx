@@ -1,20 +1,27 @@
+"use client";
+
 import Link from "next/link";
 import { Badge } from "@/components/ui";
-import { bn, dayInfo, teamName, timeBn } from "@/lib/format";
+import { dayInfo } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import type { MatchView } from "@/lib/tournament";
 
-const STAGE = { group: "", sf: "সেমিফাইনাল", final: "ফাইনাল" } as const;
-
 export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
-  const a = teamName(v.teamA, v.placeholderA);
-  const b = teamName(v.teamB, v.placeholderB);
-  const tag = v.def.stage === "group" ? `গ্রুপ ${v.def.group}` : STAGE[v.def.stage];
+  const { tr, digits, formatTime, teamText } = useI18n();
+  const a = teamText(v.teamA, v.placeholderA, v.def, "a");
+  const b = teamText(v.teamB, v.placeholderB, v.def, "b");
+  const tag =
+    v.def.stage === "group"
+      ? `${tr.hero.group} ${v.def.group}`
+      : v.def.stage === "sf"
+        ? tr.hero.sf
+        : tr.hero.final;
   const day = dayInfo(v.def.day);
 
   return (
     <Link
       href={href ?? `/match/${v.def.id}`}
-      className="group relative grid min-h-[68px] grid-cols-[3.25rem_1fr_auto] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface px-4 py-3 transition hover:border-line-strong hover:bg-surface-2"
+      className="group relative grid min-h-[70px] grid-cols-[2.9rem_1fr_auto] items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-surface px-3 py-3 transition hover:border-line-strong hover:bg-surface-2 sm:grid-cols-[3.5rem_1fr_auto] sm:gap-3 sm:px-4"
     >
       <span
         aria-hidden
@@ -22,22 +29,43 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
         style={{ background: day?.accent ?? "var(--color-line-strong)" }}
       />
       <div className="border-r border-line pr-2 text-center">
-        <div className="text-xs text-muted">ম্যাচ</div>
-        <div className="text-lg font-bold leading-none">{bn(v.def.no)}</div>
+        <div className="text-[11px] leading-[1.2] text-muted sm:text-xs">{tr.hero.match}</div>
+        <div className="mt-0.5 tabular-nums text-base font-bold leading-[1.15] sm:text-lg">
+          {digits(v.def.no)}
+        </div>
       </div>
       <div className="min-w-0">
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <Badge variant={v.def.stage === "group" ? "group" : "neutral"}>{tag}</Badge>
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 text-[0.95rem] leading-snug">
-          <span className={v.winner === "a" ? "font-bold text-volt" : v.teamA ? "font-medium" : "text-muted"}>{a}</span>
-          <span className="text-xs text-muted">বনাম</span>
-          <span className={v.winner === "b" ? "font-bold text-volt" : v.teamB ? "font-medium" : "text-muted"}>{b}</span>
+        {/* Stack cleanly on mobile so "বনাম" / "vs" is never orphaned on its own line */}
+        <div className="text-[0.9rem] leading-[1.35] sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2 sm:text-[0.95rem]">
+          <span
+            className={`block sm:inline ${
+              v.winner === "a" ? "font-bold text-volt" : v.teamA ? "font-medium" : "text-muted"
+            }`}
+          >
+            {a}
+          </span>
+          <span className="inline-flex items-baseline gap-1.5 sm:gap-2">
+            <span className="shrink-0 text-[11px] font-medium text-muted sm:text-xs">
+              {tr.hero.vs}
+            </span>
+            <span
+              className={
+                v.winner === "b" ? "font-bold text-volt" : v.teamB ? "font-medium" : "text-muted"
+              }
+            >
+              {b}
+            </span>
+          </span>
         </div>
       </div>
-      <div className="text-right">
+      <div className="shrink-0 text-right">
         {v.status === "scheduled" ? (
-          <span className="text-sm text-muted">{timeBn(v.startsAt)}</span>
+          <span className="whitespace-nowrap text-xs font-medium tabular-nums text-muted sm:text-sm">
+            {formatTime(v.startsAt)}
+          </span>
         ) : (
           <div className="flex flex-col items-end gap-1">
             <span className="num text-2xl">
@@ -45,10 +73,10 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
             </span>
             {v.status === "live" ? (
               <Badge variant="status" status="live">
-                লাইভ
+                {tr.status.live}
               </Badge>
             ) : (
-              <span className="text-xs text-muted">শেষ</span>
+              <span className="text-xs text-muted">{tr.status.done}</span>
             )}
           </div>
         )}

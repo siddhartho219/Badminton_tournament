@@ -4,10 +4,9 @@ import Link from "next/link";
 import { Countdown } from "@/components/Countdown";
 import { Scoreboard } from "@/components/Scoreboard";
 import { Badge, Card } from "@/components/ui";
-import { bn, dateBn, dayInfo, teamName, timeBn } from "@/lib/format";
+import { dayInfo } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import type { MatchView } from "@/lib/tournament";
-
-const STAGE_LABEL = { group: "গ্রুপ পর্ব", sf: "সেমিফাইনাল", final: "ফাইনাল" } as const;
 
 export interface HeroMatchCardProps {
   match: MatchView;
@@ -19,12 +18,13 @@ export interface HeroMatchCardProps {
  * Day accent drives the top hairline and date badge; tap target covers the card when live.
  */
 export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
+  const { tr, digits, formatDate, formatTime, dayName, teamText } = useI18n();
   const day = dayInfo(match.def.day);
   const accent = day?.accent ?? "var(--color-volt)";
   const stageText =
     match.def.stage === "group" && match.def.group
-      ? `ম্যাচ ${bn(match.def.no)} · গ্রুপ ${match.def.group}`
-      : `ম্যাচ ${bn(match.def.no)} · ${STAGE_LABEL[match.def.stage]}`;
+      ? `${tr.hero.match} ${digits(match.def.no)} · ${tr.hero.group} ${match.def.group}`
+      : `${tr.hero.match} ${digits(match.def.no)} · ${match.def.stage === "sf" ? tr.hero.sf : tr.hero.final}`;
 
   return (
     <div className="relative">
@@ -43,15 +43,15 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
             <div className="flex flex-wrap items-center gap-2.5">
               {isLive ? (
                 <Badge variant="status" status="live" className="px-3 py-1">
-                  এখন চলছে
+                  {tr.status.liveNow}
                 </Badge>
               ) : (
-                <p className="eyebrow text-volt">পরের ম্যাচ</p>
+                <p className="eyebrow text-volt">{tr.status.upcoming}</p>
               )}
               <span className="text-xs leading-[1.4] text-muted">{stageText}</span>
             </div>
             <Badge variant="day" accent={accent}>
-              {day?.bn} · {dateBn(match.def.day)}
+              {dayName(match.def.day)} · {formatDate(match.def.day)}
             </Badge>
           </div>
 
@@ -59,7 +59,7 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
             <Link href={`/match/${match.def.id}`} className="group block rounded-2xl transition">
               <Scoreboard v={match} />
               <div className="mt-5 flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-volt-line bg-volt-soft px-4 text-sm font-bold text-volt transition group-hover:bg-volt/20">
-                <span>লাইভ স্কোরবোর্ড দেখুন</span>
+                <span>{tr.hero.viewLive}</span>
                 <span aria-hidden className="transition group-hover:translate-x-1">→</span>
               </div>
             </Link>
@@ -67,23 +67,25 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
             <div className="space-y-5 sm:space-y-6">
               <div className="grid items-center gap-3 sm:grid-cols-[1fr_auto_1fr] sm:gap-6">
                 <p className="text-center text-2xl font-extrabold leading-[1.28] sm:text-right sm:text-4xl">
-                  {teamName(match.teamA, match.placeholderA)}
+                  {teamText(match.teamA, match.placeholderA, match.def, "a")}
                 </p>
                 <div className="flex items-center justify-center gap-3">
                   <span aria-hidden className="h-px w-8 bg-line-strong sm:hidden" />
                   <span className="inline-flex items-center rounded-full border border-hairline bg-surface-2 px-3 py-1 text-xs font-semibold leading-[1.2] text-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
-                    বনাম
+                    {tr.hero.vs}
                   </span>
                   <span aria-hidden className="h-px w-8 bg-line-strong sm:hidden" />
                 </div>
                 <p className="text-center text-2xl font-extrabold leading-[1.28] sm:text-left sm:text-4xl">
-                  {teamName(match.teamB, match.placeholderB)}
+                  {teamText(match.teamB, match.placeholderB, match.def, "b")}
                 </p>
               </div>
 
               <div className="flex flex-col items-center gap-3 border-t border-line pt-5 sm:pt-6">
                 <Countdown to={match.startsAt} />
-                <p className="text-sm leading-[1.5] text-muted">শুরু: {timeBn(match.startsAt)}</p>
+                <p className="text-sm leading-[1.5] text-muted">
+                  {tr.hero.startsAt}: {formatTime(match.startsAt)}
+                </p>
               </div>
             </div>
           )}

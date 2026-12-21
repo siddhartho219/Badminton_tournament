@@ -22,14 +22,14 @@ describe("teamForm", () => {
   });
 
   it("ignores live and scheduled matches and sorts results chronologically", () => {
-    // Group A matches for a1: M01 (a1 vs a2), M05 (a1 vs a3), M09 (a1 vs a4)
+    // Group A matches for a1: M01 (a1 vs a2), M06 (a1 vs a3), M09 (a1 vs a4)
     const t = buildTournament({
       M09: makeWin("a"), // won
-      M05: makeWin("b"), // lost
+      M06: makeWin("b"), // lost
       M01: { ...emptyState(), started: true, events: "aaa" }, // live (must be ignored)
     });
     expect(teamForm("a1", t.views)).toEqual(["L", "W"]);
-    // For a3 in M05, a3 is teamB and won
+    // For a3 in M06, a3 is teamB and won
     expect(teamForm("a3", t.views)).toEqual(["W"]);
     // For a4 in M09, a4 is teamB and lost
     expect(teamForm("a4", t.views)).toEqual(["L"]);
@@ -39,7 +39,7 @@ describe("teamForm", () => {
     const t = buildTournament({
       M01: makeWin("a"), // a1 beats a2
       M07: makeWin("a"), // a2 beats a4
-      M11: makeWin("b"), // a3 beats a2
+      M10: makeWin("b"), // a3 beats a2
     });
     expect(teamForm("a2", t.views)).toEqual(["L", "W", "L"]);
   });
