@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/Reveal";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { SEASON } from "@/lib/config";
-import { bn, teamName } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/lib/store";
 import type { MatchView } from "@/lib/tournament";
 
@@ -28,6 +28,7 @@ function TrophyIcon() {
 }
 
 function Slot({ v, title }: { v: MatchView; title: string }) {
+  const { tr, teamText } = useI18n();
   const isDone = v.status === "done";
   return (
     <Link href={`/match/${v.def.id}`} className="group block">
@@ -41,17 +42,27 @@ function Slot({ v, title }: { v: MatchView; title: string }) {
           <p className="text-xs font-semibold text-muted">{title}</p>
           {v.status === "live" && (
             <Badge variant="status" status="live">
-              লাইভ
+              {tr.status.live}
             </Badge>
           )}
           {isDone && (
             <Badge variant="status" status="done">
-              শেষ
+              {tr.status.done}
+            </Badge>
+          )}
+          {v.status === "scheduled" && v.startsAt === null && (
+            <Badge variant="neutral" className="border-volt-line/35 bg-volt-soft text-volt">
+              {tr.status.tbd}
             </Badge>
           )}
         </div>
         {(["a", "b"] as const).map((s) => {
-          const name = s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB);
+          const name = teamText(
+            s === "a" ? v.teamA : v.teamB,
+            s === "a" ? v.placeholderA : v.placeholderB,
+            v.def,
+            s,
+          );
           const known = s === "a" ? v.teamA : v.teamB;
           const isWinner = v.winner === s;
           return (
@@ -152,6 +163,7 @@ function FinalConnector({ done, reduced }: { done: boolean; reduced: boolean }) 
 
 export default function BracketPage() {
   const { t, ready } = useTournament();
+  const { tr, lang, digits } = useI18n();
   const reduced = Boolean(useReducedMotion());
 
   const sf1 = ready ? t.byId["M13"] : null;
@@ -161,21 +173,21 @@ export default function BracketPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="নকআউট"
-        title="সেমিফাইনাল ও ফাইনাল"
-        description="গ্রুপ শেষ হলে জুটিগুলো নিজে থেকেই বসে যাবে।"
+        eyebrow={tr.bracket.eyebrow}
+        title={tr.bracket.title}
+        description={tr.bracket.desc}
       />
 
       {!ready || !sf1 || !sf2 || !fin ? (
         <div className="min-h-[55vh]">
-          <p className="text-muted">লোড হচ্ছে…</p>
+          <p className="text-muted">{tr.hero.loading}</p>
         </div>
       ) : (
         <Reveal>
           <div className="flex flex-col gap-3 md:flex-row md:items-stretch md:gap-0">
             <div className="flex flex-1 flex-col justify-around gap-4">
-              <Slot v={sf1} title="সেমিফাইনাল ১" />
-              <Slot v={sf2} title="সেমিফাইনাল ২" />
+              <Slot v={sf1} title={tr.bracket.sf1} />
+              <Slot v={sf2} title={tr.bracket.sf2} />
             </div>
 
             <SfConnector sf1Done={sf1.status === "done"} sf2Done={sf2.status === "done"} reduced={reduced} />
@@ -186,7 +198,7 @@ export default function BracketPage() {
             </div>
 
             <div className="flex flex-1 flex-col justify-center">
-              <Slot v={fin} title="ফাইনাল" />
+              <Slot v={fin} title={tr.bracket.final} />
             </div>
 
             <FinalConnector done={fin.status === "done"} reduced={reduced} />
@@ -206,17 +218,25 @@ export default function BracketPage() {
                 >
                   <Card variant="volt" padding="lg" className="rounded-2xl text-center">
                     <TrophyIcon />
-                    <p className="eyebrow mt-3 text-volt">চ্যাম্পিয়ন {bn(SEASON)}</p>
-                    <p className="mt-2 text-2xl font-extrabold leading-tight sm:text-3xl">{t.champion.bn}</p>
-                    {t.runnerUp && <p className="mt-2 text-sm text-muted">রানার্স-আপ: {t.runnerUp.bn}</p>}
+                    <p className="eyebrow mt-3 text-volt">
+                      {tr.bracket.champion} {digits(SEASON)}
+                    </p>
+                    <p className="mt-2 text-2xl font-extrabold leading-tight sm:text-3xl">
+                      {lang === "en" ? t.champion.en : t.champion.bn}
+                    </p>
+                    {t.runnerUp && (
+                      <p className="mt-2 text-sm text-muted">
+                        {tr.bracket.runnerUp}: {lang === "en" ? t.runnerUp.en : t.runnerUp.bn}
+                      </p>
+                    )}
                   </Card>
                 </motion.div>
               ) : (
                 <Card variant="default" padding="md" className="rounded-2xl text-center">
                   <TrophyIcon />
-                  <p className="eyebrow mt-2 text-volt">চ্যাম্পিয়ন</p>
+                  <p className="eyebrow mt-2 text-volt">{tr.bracket.champion}</p>
                   <p className="mt-1 text-xl font-bold">—</p>
-                  <p className="mt-1 text-xs text-muted">ফাইনাল শেষ হলে এখানে দেখা যাবে।</p>
+                  <p className="mt-1 text-xs text-muted">{tr.bracket.championPending}</p>
                 </Card>
               )}
             </div>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { TBD_DAY } from "./config";
+import { timeEn } from "./i18n";
 import { MATCHES } from "./seed";
-import { buildTournament } from "./tournament";
+import { buildTournament, startsAtOf } from "./tournament";
 import { emptyState, type MatchState } from "./types";
 
 const done = (a: number, b: number): MatchState => ({ ...emptyState(), started: true, manual: { a, b } });
@@ -12,13 +14,24 @@ describe("schedule seed", () => {
     expect(new Set(pairs).size).toBe(12);
   });
 
-  it("no team plays twice on the same day", () => {
-    const seen = new Set<string>();
-    for (const m of MATCHES.filter((x) => x.stage === "group")) {
-      for (const t of [m.teamA, m.teamB]) {
-        const key = `${m.day}:${t}`;
-        expect(seen.has(key)).toBe(false);
-        seen.add(key);
+  it("schedules 3 group matches per day at 9:00 PM, 9:40 PM, 10:20 PM with no back-to-back team", () => {
+    const groupMatches = MATCHES.filter((m) => m.stage === "group");
+    const byDay = new Map<string, typeof groupMatches>();
+    for (const m of groupMatches) {
+      byDay.set(m.day, [...(byDay.get(m.day) ?? []), m]);
+    }
+    expect(byDay.size).toBe(4);
+    for (const list of byDay.values()) {
+      expect(list).toHaveLength(3);
+      expect(list.map((m) => {
+        const ts = startsAtOf(m);
+        expect(ts).not.toBeNull();
+        return timeEn(ts!);
+      })).toEqual(["9:00 PM", "9:40 PM", "10:20 PM"]);
+      for (let i = 1; i < list.length; i++) {
+        const prev = new Set([list[i - 1].teamA, list[i - 1].teamB]);
+        expect(prev.has(list[i].teamA)).toBe(false);
+        expect(prev.has(list[i].teamB)).toBe(false);
       }
     }
   });
@@ -51,15 +64,15 @@ describe("tournament flow", () => {
     const s: Record<string, MatchState> = {
       M01: done(15, 5), // a1 > a2
       M02: done(15, 5), // b1 > b2
-      M03: done(15, 5), // a3 > a4
-      M04: done(15, 5), // b3 > b4
-      M05: done(15, 5), // a1 > a3
-      M06: done(15, 5), // b1 > b3
+      M03: done(15, 5), // b3 > b4
+      M04: done(15, 5), // a3 > a4
+      M05: done(15, 5), // b1 > b3
+      M06: done(15, 5), // a1 > a3
       M07: done(15, 5), // a2 > a4
       M08: done(15, 5), // b2 > b4
       M09: done(15, 5), // a1 > a4
-      M10: done(15, 5), // b1 > b4
-      M11: done(15, 5), // a2 > a3
+      M10: done(15, 5), // a2 > a3
+      M11: done(15, 5), // b1 > b4
       M12: done(15, 5), // b2 > b3
     };
     let t = buildTournament(s);
@@ -86,15 +99,27 @@ describe("tournament flow", () => {
     // Group A all done but a1/a2/a3 end level on wins and everything else.
     const s: Record<string, MatchState> = {
       M01: done(15, 10), // a1 > a2
-      M03: done(15, 10), // a3 > a4
-      M05: done(10, 15), // a3 > a1
+      M04: done(15, 10), // a3 > a4
+      M06: done(10, 15), // a3 > a1
       M07: done(15, 10), // a2 > a4
       M09: done(15, 10), // a1 > a4
-      M11: done(15, 10), // a2 > a3
+      M10: done(15, 10), // a2 > a3
     };
     const t = buildTournament(s);
     expect(t.groupDone.A).toBe(true);
     expect(t.byId["M13"].teamA).toBeNull(); // organizer must resolve (override) after a play-off
+  });
+
+  it("keeps knockouts M13-M15 off Dec 27 with no scheduled timestamp", () => {
+    const sunMatches = MATCHES.filter((m) => m.day === "2026-12-27");
+    expect(sunMatches.map((m) => m.id)).toEqual(["M10", "M11", "M12"]);
+
+    const knockouts = MATCHES.filter((m) => m.stage !== "group");
+    expect(knockouts.map((m) => m.id)).toEqual(["M13", "M14", "M15"]);
+    for (const m of knockouts) {
+      expect(m.day).toBe(TBD_DAY);
+      expect(startsAtOf(m)).toBeNull();
+    }
   });
 
   it("organizer override fills a knockout slot", () => {
