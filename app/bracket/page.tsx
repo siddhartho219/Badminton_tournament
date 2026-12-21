@@ -213,15 +213,29 @@ export default function BracketPage() {
               {t.champion ? (
                 <motion.div
                   data-champion-reveal="true"
-                  initial={reduced ? false : { opacity: 0, scale: 0.94, y: 12 }}
+                  className="relative"
+                  initial={reduced ? false : { opacity: 0, scale: 0.92, y: 14 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ duration: reduced ? 0 : 0.55, ease: EASE_BROADCAST }}
+                  transition={
+                    reduced
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 280, damping: 24, mass: 0.9 }
+                  }
                 >
-                  <Card variant="volt" padding="lg" className="rounded-2xl text-center">
+                  {/* Subtle radial volt glow behind champion card */}
+                  <div
+                    aria-hidden="true"
+                    className="hero-spotlight pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] opacity-90"
+                  />
+                  <Card variant="volt" padding="lg" className="relative rounded-2xl text-center">
                     <motion.div
-                      initial={reduced ? false : { scale: 0.8, opacity: 0 }}
+                      initial={reduced ? false : { scale: 0.78, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
-                      transition={{ duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.12, ease: EASE_BROADCAST }}
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 320, damping: 22, delay: 0.1 }
+                      }
                     >
                       <TrophyIcon />
                     </motion.div>
@@ -239,12 +253,18 @@ export default function BracketPage() {
                   </Card>
                 </motion.div>
               ) : (
-                <Card variant="default" padding="md" className="rounded-2xl text-center">
-                  <TrophyIcon />
-                  <p className="eyebrow mt-2 text-volt">{tr.bracket.champion}</p>
-                  <p className="mt-1 text-xl font-bold">—</p>
-                  <p className="mt-1 text-xs text-muted">{tr.bracket.championPending}</p>
-                </Card>
+                <div className="relative">
+                  <div
+                    aria-hidden="true"
+                    className="hero-spotlight pointer-events-none absolute -inset-5 -z-10 rounded-[2rem] opacity-55"
+                  />
+                  <Card variant="default" padding="md" className="card-lift relative rounded-2xl text-center">
+                    <TrophyIcon />
+                    <p className="eyebrow mt-2 text-volt">{tr.bracket.champion}</p>
+                    <p className="mt-1 text-xl font-bold">—</p>
+                    <p className="mt-1 text-xs text-muted">{tr.bracket.championPending}</p>
+                  </Card>
+                </div>
               )}
             </div>
           </div>

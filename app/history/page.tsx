@@ -49,8 +49,20 @@ function SeasonTimelineTrack({
               <Card
                 variant={isComing ? "dashed" : isDone ? "volt" : "default"}
                 padding="lg"
-                className="card-lift flex h-full min-h-[210px] flex-col rounded-2xl"
+                className={`card-lift relative flex h-full min-h-[210px] flex-col overflow-hidden rounded-2xl ${
+                  isComing
+                    ? ""
+                    : isDone
+                      ? "shadow-[0_18px_46px_-26px_rgba(200,255,58,0.28)]"
+                      : "border-volt-line/45 shadow-[0_18px_46px_-26px_rgba(200,255,58,0.2)]"
+                }`}
               >
+                {!isComing && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-[2px] bg-volt/85"
+                  />
+                )}
                 <div className="flex items-center justify-between gap-3">
                   <p className={`num text-5xl ${isComing ? "text-muted" : "text-volt"}`}>{s.year}</p>
                   <Badge variant="status" status={isComing ? "scheduled" : isDone ? "done" : "live"}>
