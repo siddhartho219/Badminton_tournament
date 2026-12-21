@@ -9,20 +9,16 @@ import type { MatchView } from "@/lib/tournament";
 import type { Side } from "@/lib/types";
 
 function Digits({ value, reduced }: { value: number; reduced: boolean | null }) {
-  if (reduced) {
-    return <span className="inline-block tabular-nums">{value}</span>;
-  }
-
   return (
     <span className="relative inline-block overflow-hidden align-bottom">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={value}
           className="inline-block tabular-nums"
-          initial={{ y: "65%", opacity: 0 }}
+          initial={reduced ? false : { y: "65%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: "-65%", opacity: 0 }}
-          transition={DIGIT_SPRING}
+          exit={reduced ? undefined : { y: "-65%", opacity: 0 }}
+          transition={reduced ? { duration: 0 } : DIGIT_SPRING}
         >
           {value}
         </motion.span>

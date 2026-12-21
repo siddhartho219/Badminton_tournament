@@ -7,6 +7,7 @@ import { Scoreboard } from "@/components/Scoreboard";
 import { Badge, Card } from "@/components/ui";
 import { SEASON, TOURNAMENT } from "@/lib/config";
 import { bn, dateBn, dayInfo, teamName, timeBn } from "@/lib/format";
+import { broadcastTransition, EASE_BROADCAST, NAV_SPRING, springOrInstant } from "@/lib/motion";
 import { TEAM_BY_ID } from "@/lib/seed";
 import { useTournament } from "@/lib/store";
 import type { MatchView } from "@/lib/tournament";
@@ -21,7 +22,7 @@ const SLIDES = [
   { id: "bracket", label: "নকআউট" },
 ] as const;
 
-function TvLiveSlide({ live, next }: { live: MatchView | null; next: MatchView | null }) {
+function TvLiveSlide({ live, next, reduced }: { live: MatchView | null; next: MatchView | null; reduced: boolean | null }) {
   const m = live ?? next;
   if (!m) {
     return (
@@ -34,7 +35,14 @@ function TvLiveSlide({ live, next }: { live: MatchView | null; next: MatchView |
   const day = dayInfo(m.def.day);
   return (
     <Card padding="none" className="overflow-hidden border-line-strong">
-      <div aria-hidden className="h-1.5 w-full" style={{ background: day?.accent ?? "var(--color-volt)" }} />
+      <motion.div
+        aria-hidden
+        initial={reduced ? false : { scaleX: 0 }}
+        animate={{ scaleX: 1 }}
+        transition={broadcastTransition(reduced, 0.55)}
+        className="h-1.5 w-full origin-left"
+        style={{ background: day?.accent ?? "var(--color-volt)" }}
+      />
       <div className="space-y-8 p-6 sm:p-10">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5">
           <div className="flex items-center gap-3">
@@ -79,7 +87,7 @@ function TvLiveSlide({ live, next }: { live: MatchView | null; next: MatchView |
   );
 }
 
-function TvUpcomingSlide({ matches }: { matches: MatchView[] }) {
+function TvUpcomingSlide({ matches, reduced }: { matches: MatchView[]; reduced: boolean | null }) {
   if (matches.length === 0) {
     return (
       <Card padding="lg" className="flex min-h-[60vh] items-center justify-center text-center">
@@ -89,35 +97,42 @@ function TvUpcomingSlide({ matches }: { matches: MatchView[] }) {
   }
   return (
     <div className="space-y-5">
-      {matches.map((m) => {
+      {matches.map((m, i) => {
         const day = dayInfo(m.def.day);
         return (
-          <Card key={m.def.id} padding="none" className="overflow-hidden border-line-strong">
-            <div className="flex items-stretch">
-              <div aria-hidden className="w-2 shrink-0" style={{ background: day?.accent ?? "var(--color-volt)" }} />
-              <div className="grid flex-1 grid-cols-1 items-center gap-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:p-8">
-                <div className="sm:border-r sm:border-line sm:pr-6">
-                  <p className="text-sm text-muted">ম্যাচ</p>
-                  <p className="num text-5xl text-volt">{m.def.no}</p>
-                </div>
-                <div className="min-w-0">
-                  <p className="text-2xl font-extrabold leading-snug sm:text-4xl">
-                    {teamName(m.teamA, m.placeholderA)}{" "}
-                    <span className="text-lg font-medium text-muted sm:text-2xl">বনাম</span>{" "}
-                    {teamName(m.teamB, m.placeholderB)}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
-                  <Badge variant="day" accent={day?.accent} className="px-3 py-1 text-sm">
-                    {day ? `${day.bn} · ${dateBn(m.def.day)}` : "তারিখ ঘোষণা হবে"}
-                  </Badge>
-                  <p className="text-xl font-bold text-muted sm:text-2xl">
-                    {m.startsAt !== null ? timeBn(m.startsAt) : "তারিখ পরে"}
-                  </p>
+          <motion.div
+            key={m.def.id}
+            initial={reduced ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={broadcastTransition(reduced, 0.35, i * 0.06)}
+          >
+            <Card padding="none" className="overflow-hidden border-line-strong">
+              <div className="flex items-stretch">
+                <div aria-hidden className="w-2 shrink-0" style={{ background: day?.accent ?? "var(--color-volt)" }} />
+                <div className="grid flex-1 grid-cols-1 items-center gap-4 p-5 sm:grid-cols-[auto_1fr_auto] sm:p-8">
+                  <div className="sm:border-r sm:border-line sm:pr-6">
+                    <p className="text-sm text-muted">ম্যাচ</p>
+                    <p className="num text-5xl text-volt">{m.def.no}</p>
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-2xl font-extrabold leading-snug sm:text-4xl">
+                      {teamName(m.teamA, m.placeholderA)}{" "}
+                      <span className="text-lg font-medium text-muted sm:text-2xl">বনাম</span>{" "}
+                      {teamName(m.teamB, m.placeholderB)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
+                    <Badge variant="day" accent={day?.accent} className="px-3 py-1 text-sm">
+                      {day ? `${day.bn} · ${dateBn(m.def.day)}` : "তারিখ ঘোষণা হবে"}
+                    </Badge>
+                    <p className="text-xl font-bold tabular-nums text-muted sm:text-2xl">
+                      {m.startsAt !== null ? timeBn(m.startsAt) : "তারিখ পরে"}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          </Card>
+            </Card>
+          </motion.div>
         );
       })}
     </div>
@@ -161,13 +176,13 @@ function TvGroupsSlide() {
                         : ""
                   } ${i < 2 ? "bg-volt-soft" : ""}`}
                 >
-                  <td className={`px-5 py-4 font-extrabold ${i < 2 ? "text-volt" : "text-muted"}`}>
+                  <td className={`px-5 py-4 font-extrabold tabular-nums ${i < 2 ? "text-volt" : "text-muted"}`}>
                     {bn(i + 1)}
                   </td>
                   <td className="px-3 py-4 font-bold">{TEAM_BY_ID[r.teamId].bn}</td>
-                  <td className="px-3 py-4 text-center font-bold">{bn(r.won)}</td>
-                  <td className="px-3 py-4 text-center text-muted">{bn(r.lost)}</td>
-                  <td className="px-5 py-4 text-center font-bold">
+                  <td className="px-3 py-4 text-center font-bold tabular-nums">{bn(r.won)}</td>
+                  <td className="px-3 py-4 text-center tabular-nums text-muted">{bn(r.lost)}</td>
+                  <td className="px-5 py-4 text-center font-bold tabular-nums">
                     {r.pd > 0 ? `+${bn(r.pd)}` : r.pd < 0 ? `−${bn(-r.pd)}` : bn(0)}
                   </td>
                 </tr>
@@ -263,10 +278,16 @@ export default function TvPage() {
             {SLIDES.map((s, i) => (
               <span
                 key={s.id}
-                className={`h-2 rounded-full transition-all ${
-                  i === slideIndex ? "w-8 bg-volt" : "w-2 bg-line-strong"
-                }`}
-              />
+                className="relative inline-flex h-2 w-6 items-center justify-center overflow-hidden rounded-full bg-line-strong"
+              >
+                {i === slideIndex && (
+                  <motion.span
+                    layoutId="tv-slide-indicator"
+                    transition={springOrInstant(reduced, NAV_SPRING)}
+                    className="absolute inset-0 rounded-full bg-volt"
+                  />
+                )}
+              </span>
             ))}
           </div>
         </div>
@@ -283,10 +304,10 @@ export default function TvPage() {
               initial={reduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={reduced ? undefined : { opacity: 0, y: -12 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: reduced ? 0 : 0.35, ease: EASE_BROADCAST }}
             >
-              {currentSlide.id === "live" && <TvLiveSlide live={t.live} next={t.next} />}
-              {currentSlide.id === "upcoming" && <TvUpcomingSlide matches={nextThree} />}
+              {currentSlide.id === "live" && <TvLiveSlide live={t.live} next={t.next} reduced={reduced} />}
+              {currentSlide.id === "upcoming" && <TvUpcomingSlide matches={nextThree} reduced={reduced} />}
               {currentSlide.id === "groups" && <TvGroupsSlide />}
               {currentSlide.id === "bracket" && <TvBracketSlide />}
             </motion.div>

@@ -39,18 +39,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className="mx-auto w-full max-w-5xl flex-1 px-4 pb-12 pt-6 outline-none md:pb-20 md:pt-8"
       >
-        {reduced ? (
-          children
-        ) : (
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0.92, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, ease: EASE_BROADCAST }}
-          >
-            {children}
-          </motion.div>
-        )}
+        <motion.div
+          key={pathname}
+          initial={reduced ? false : { opacity: 0.92, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={reduced ? { duration: 0 } : { duration: 0.28, ease: EASE_BROADCAST }}
+        >
+          {children}
+        </motion.div>
       </main>
       <footer className="border-t border-line pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-5 text-center text-xs leading-relaxed text-muted md:py-6">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4">

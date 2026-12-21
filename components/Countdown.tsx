@@ -7,24 +7,16 @@ import { broadcastTransition, DIGIT_SPRING } from "@/lib/motion";
 import { useNow } from "@/lib/useNow";
 
 function CountdownDigit({ value, reduced }: { value: string; reduced: boolean | null }) {
-  if (reduced) {
-    return (
-      <div className="tabular-nums text-2xl font-bold leading-[1.15] text-fg sm:text-3xl">
-        {value}
-      </div>
-    );
-  }
-
   return (
     <div className="relative h-[1.15em] overflow-hidden text-2xl font-bold leading-[1.15] text-fg sm:text-3xl">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={value}
           className="inline-block tabular-nums leading-[1.15]"
-          initial={{ y: "65%", opacity: 0 }}
+          initial={reduced ? false : { y: "65%", opacity: 0 }}
           animate={{ y: "0%", opacity: 1 }}
-          exit={{ y: "-65%", opacity: 0 }}
-          transition={DIGIT_SPRING}
+          exit={reduced ? undefined : { y: "-65%", opacity: 0 }}
+          transition={reduced ? { duration: 0 } : DIGIT_SPRING}
         >
           {value}
         </motion.span>
