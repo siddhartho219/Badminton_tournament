@@ -1,9 +1,11 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { Nav } from "@/components/Nav";
 import { useI18n } from "@/lib/i18n";
+import { EASE_BROADCAST } from "@/lib/motion";
 
 /**
  * Switches between normal site chrome (skip link, Nav, constrained main, footer)
@@ -12,6 +14,7 @@ import { useI18n } from "@/lib/i18n";
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { tr } = useI18n();
+  const reduced = useReducedMotion();
   const isTv = pathname === "/tv" || pathname.startsWith("/tv/");
 
   if (isTv) {
@@ -36,7 +39,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className="mx-auto w-full max-w-5xl flex-1 px-4 pb-12 pt-6 outline-none md:pb-20 md:pt-8"
       >
-        {children}
+        {reduced ? (
+          children
+        ) : (
+          <motion.div
+            key={pathname}
+            initial={{ opacity: 0.92, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: EASE_BROADCAST }}
+          >
+            {children}
+          </motion.div>
+        )}
       </main>
       <footer className="border-t border-line pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-5 text-center text-xs leading-relaxed text-muted md:py-6">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4">

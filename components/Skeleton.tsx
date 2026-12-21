@@ -1,19 +1,5 @@
 import type { HTMLAttributes } from "react";
-
-/** Shared spring curves for Broadcast Dark navigation and digit transitions. */
-export const NAV_SPRING = {
-  type: "spring",
-  stiffness: 460,
-  damping: 36,
-  mass: 0.8,
-} as const;
-
-export const DIGIT_SPRING = {
-  type: "spring",
-  stiffness: 380,
-  damping: 30,
-  mass: 0.7,
-} as const;
+export { DIGIT_SPRING, NAV_SPRING } from "@/lib/motion";
 
 export function Skeleton({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
