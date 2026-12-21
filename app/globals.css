@@ -5,10 +5,15 @@
   --color-surface: #0e1511;
   --color-surface-2: #151f19;
   --color-line: rgba(255, 255, 255, 0.09);
+  --color-line-strong: rgba(255, 255, 255, 0.16);
   --color-fg: #eef3ee;
-  --color-muted: #8b978f;
+  --color-muted: #98a49c;
   --color-volt: #c8ff3a;
+  --color-volt-soft: rgba(200, 255, 58, 0.1);
+  --color-volt-line: rgba(200, 255, 58, 0.45);
   --color-ember: #ff5d3a;
+  --color-ember-soft: rgba(255, 93, 58, 0.12);
+  --color-ember-line: rgba(255, 93, 58, 0.45);
   --font-sans: "Anek Bangla Variable", system-ui, sans-serif;
   --font-display: "Barlow Condensed", "Anek Bangla Variable", sans-serif;
 }
@@ -27,6 +32,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-volt);
+  outline-offset: 2px;
+}
+
 .num {
   font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
@@ -36,8 +46,10 @@ body {
 
 /* Small label above headings. No letter-spacing / uppercase: both break Bengali conjuncts. */
 .eyebrow {
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0;
+  line-height: 1.5;
 }
 
 @keyframes pulse-ring {
