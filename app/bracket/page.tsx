@@ -172,7 +172,7 @@ export default function BracketPage() {
   const fin = ready ? t.byId["M15"] : null;
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-10 overflow-x-clip">
       <PageHeader
         eyebrow={tr.bracket.eyebrow}
         title={tr.bracket.title}
@@ -225,7 +225,7 @@ export default function BracketPage() {
                   {/* Subtle radial volt glow behind champion card */}
                   <div
                     aria-hidden="true"
-                    className="hero-spotlight pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] opacity-90"
+                    className="hero-spotlight pointer-events-none absolute -inset-x-3 -inset-y-6 -z-10 rounded-[2.5rem] opacity-90 sm:-inset-6"
                   />
                   <Card variant="volt" padding="lg" className="relative rounded-2xl text-center">
                     <motion.div
@@ -256,7 +256,7 @@ export default function BracketPage() {
                 <div className="relative">
                   <div
                     aria-hidden="true"
-                    className="hero-spotlight pointer-events-none absolute -inset-5 -z-10 rounded-[2rem] opacity-55"
+                    className="hero-spotlight pointer-events-none absolute -inset-x-3 -inset-y-5 -z-10 rounded-[2rem] opacity-55 sm:-inset-5"
                   />
                   <Card variant="default" padding="md" className="card-lift relative rounded-2xl text-center">
                     <TrophyIcon />
