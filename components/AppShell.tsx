@@ -48,7 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {children}
         </motion.div>
       </main>
-      <footer className="border-t border-line pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-5 text-center text-xs leading-relaxed text-muted md:py-6">
+      <footer className="border-t border-line pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-5 text-center text-xs leading-relaxed text-muted md:pb-8 md:pt-6">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-2 gap-y-1 px-4">
           <span>{tr.footer.brand}</span>
           <span aria-hidden className="text-line-strong">·</span>
