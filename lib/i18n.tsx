@@ -82,9 +82,22 @@ const DICT = {
     matchPage: {
       backLabel: "← সূচিতে ফিরুন",
       currentServe: "বর্তমান সার্ভ",
+      serve: "সার্ভ",
       livePlay: "খেলা চলছে",
       finished: "ম্যাচ শেষ",
       winner: "বিজয়ী",
+    },
+    rally: {
+      title: "র‍্যালি বিবরণ",
+      manualNote: "এই ম্যাচের চূড়ান্ত স্কোর হাতে লেখা হয়েছে; র‍্যালি-ভিত্তিক বিবরণ নেই।",
+      empty: "ম্যাচ শুরু হলে প্রতিটি র‍্যালির বিবরণ এখানে দেখা যাবে।",
+      total: (n: number) => `মোট ${bn(n)} র‍্যালি`,
+      sequenceLabel: "র‍্যালির ধারাবাহিকতা",
+      rallyTitle: (idx: number, winner: string, sa: number, sb: number, drop: boolean) =>
+        `র‍্যালি ${bn(idx)}: ${winner} (${sa}–${sb})${drop ? " · ১৪→১৩" : ""}`,
+      serve: "সার্ভ",
+      penaltyDrop: "১৪→১৩",
+      win: "জয়",
     },
     groups: {
       eyebrow: "গ্রুপ পর্ব",
@@ -209,9 +222,22 @@ const DICT = {
     matchPage: {
       backLabel: "← Back to schedule",
       currentServe: "Serving now",
+      serve: "Serve",
       livePlay: "Match in progress",
       finished: "Match finished",
       winner: "Winner",
+    },
+    rally: {
+      title: "Rally Log",
+      manualNote: "This match uses a manual final score; rally-by-rally details are unavailable.",
+      empty: "Rally-by-rally breakdown will appear here once the match starts.",
+      total: (n: number) => `${n} ${n === 1 ? "rally" : "rallies"}`,
+      sequenceLabel: "Rally momentum",
+      rallyTitle: (idx: number, winner: string, sa: number, sb: number, drop: boolean) =>
+        `Rally ${idx}: ${winner} (${sa}–${sb})${drop ? " · 14→13" : ""}`,
+      serve: "Serve",
+      penaltyDrop: "14→13",
+      win: "Win",
     },
     groups: {
       eyebrow: "Group stage",

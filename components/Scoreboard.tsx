@@ -3,8 +3,8 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Badge } from "@/components/ui";
 import { LABELS } from "@/lib/config";
-import { teamName } from "@/lib/format";
-import { broadcastTransition, DIGIT_SPRING } from "@/lib/motion";
+import { useI18n } from "@/lib/i18n";
+import { broadcastTransition, DIGIT_SPRING, NAV_SPRING, springOrInstant } from "@/lib/motion";
 import type { MatchView } from "@/lib/tournament";
 import type { Side } from "@/lib/types";
 
@@ -37,8 +37,13 @@ export function Scoreboard({
   hero?: boolean;
 }) {
   const reduced = useReducedMotion();
+  const { tr, lang, teamText } = useI18n();
   const sides: Side[] = ["a", "b"];
-  const label = v.callout ? (v.callout.kind === "gameBall" ? LABELS.gameBall.bn : LABELS.hope.bn) : null;
+  const label = v.callout
+    ? v.callout.kind === "gameBall"
+      ? (lang === "en" ? LABELS.gameBall.en : LABELS.gameBall.bn)
+      : (lang === "en" ? LABELS.hope.en : LABELS.hope.bn)
+    : null;
   const numSize = compact
     ? "text-7xl"
     : hero
@@ -48,23 +53,44 @@ export function Scoreboard({
   return (
     <div className="grid grid-cols-2 gap-3 sm:gap-5" aria-live="polite" aria-atomic="true">
       {sides.map((s) => {
-        const name = s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB);
+        const name = teamText(
+          s === "a" ? v.teamA : v.teamB,
+          s === "a" ? v.placeholderA : v.placeholderB,
+          v.def,
+          s,
+        );
         const isWinner = v.winner === s;
         const isServing = v.server === s;
-        const flagged = v.callout?.sides.includes(s);
+        const flagged = Boolean(v.callout?.sides.includes(s));
+        const isGameBall = flagged && v.callout?.kind === "gameBall";
+        const isHopeBall = flagged && v.callout?.kind === "hope";
         return (
           <div
             key={s}
+            data-serving={isServing ? "true" : undefined}
+            data-callout={isGameBall ? "gameBall" : isHopeBall ? "hope" : undefined}
             className={`relative flex flex-col items-center rounded-2xl border px-3 pb-6 pt-5 text-center transition-colors ${
               isWinner
                 ? "border-volt-line bg-volt-soft"
-                : flagged && v.callout?.kind === "gameBall"
+                : isGameBall
                   ? "border-ember-line bg-ember-soft"
-                  : isServing
-                    ? "border-line-strong bg-surface-2"
-                    : "border-line bg-surface-2"
+                  : isHopeBall
+                    ? "border-volt-line/60 bg-surface-2"
+                    : isServing
+                      ? "border-line-strong bg-surface-2"
+                      : "border-line bg-surface-2"
             }`}
           >
+            {/* Restrained compositor-only opacity border pulse on Hope (13) / Game ball (14) */}
+            {(isGameBall || isHopeBall) && (
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 rounded-2xl border-2 ${
+                  reduced ? "opacity-75" : "callout-pulse"
+                } ${isGameBall ? "border-ember" : "border-volt"}`}
+              />
+            )}
+
             <p
               className={`min-h-[3.2rem] leading-snug ${
                 hero ? "text-lg font-extrabold sm:text-2xl" : "text-base font-semibold sm:text-lg"
@@ -76,20 +102,16 @@ export function Scoreboard({
               <Digits value={v.score[s]} reduced={reduced} />
             </p>
             <div className="mt-4 flex min-h-7 flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {isServing && (
-                  <motion.span
-                    key="serve"
-                    initial={reduced ? false : { opacity: 0, scale: 0.92 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={reduced ? undefined : { opacity: 0, scale: 0.92 }}
-                    transition={broadcastTransition(reduced, 0.22)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-volt-line bg-volt-soft px-2.5 py-0.5 font-semibold text-volt"
-                  >
-                    <span aria-hidden className="pulse inline-block size-2 rounded-full bg-volt" /> সার্ভ
-                  </motion.span>
-                )}
-              </AnimatePresence>
+              {isServing && (
+                <motion.span
+                  layoutId="serve-indicator"
+                  transition={springOrInstant(reduced, NAV_SPRING)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-volt-line bg-volt-soft px-2.5 py-0.5 font-semibold text-volt"
+                >
+                  <span aria-hidden className="pulse inline-block size-2 rounded-full bg-volt" />
+                  <span>{tr.matchPage.serve}</span>
+                </motion.span>
+              )}
               {flagged && label && v.callout && (
                 <motion.span
                   initial={reduced ? false : { scale: 0.9, opacity: 0, y: 4 }}
@@ -108,7 +130,7 @@ export function Scoreboard({
                   transition={broadcastTransition(reduced, 0.3)}
                 >
                   <Badge variant="status" status="winner">
-                    বিজয়ী
+                    {tr.matchPage.winner}
                   </Badge>
                 </motion.span>
               )}

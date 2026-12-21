@@ -2,7 +2,7 @@
 
 import { motion, useReducedMotion } from "motion/react";
 import { Badge, Card, Section } from "@/components/ui";
-import { bn, teamName } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { broadcastTransition } from "@/lib/motion";
 import { buildRallyTimeline } from "@/lib/rally-timeline";
 import type { MatchView } from "@/lib/tournament";
@@ -13,16 +13,15 @@ import type { MatchView } from "@/lib/tournament";
  */
 export function RallyTimeline({ v }: { v: MatchView }) {
   const reduced = useReducedMotion();
-  const nameA = teamName(v.teamA, v.placeholderA);
-  const nameB = teamName(v.teamB, v.placeholderB);
+  const { tr, digits, teamText } = useI18n();
+  const nameA = teamText(v.teamA, v.placeholderA, v.def, "a");
+  const nameB = teamText(v.teamB, v.placeholderB, v.def, "b");
 
   if (v.state.manual) {
     return (
       <Card padding="md" className="rounded-2xl">
-        <Section title="র‍্যালি বিবরণ" rule>
-          <p className="text-sm text-muted">
-            এই ম্যাচের চূড়ান্ত স্কোর হাতে লেখা হয়েছে; র‍্যালি-ভিত্তিক বিবরণ নেই।
-          </p>
+        <Section title={tr.rally.title} rule>
+          <p className="text-sm text-muted">{tr.rally.manualNote}</p>
         </Section>
       </Card>
     );
@@ -33,10 +32,8 @@ export function RallyTimeline({ v }: { v: MatchView }) {
   if (steps.length === 0) {
     return (
       <Card padding="md" className="rounded-2xl">
-        <Section title="র‍্যালি বিবরণ" rule>
-          <p className="text-sm text-muted">
-            ম্যাচ শুরু হলে প্রতিটি র‍্যালির বিবরণ এখানে দেখা যাবে।
-          </p>
+        <Section title={tr.rally.title} rule>
+          <p className="text-sm text-muted">{tr.rally.empty}</p>
         </Section>
       </Card>
     );
@@ -48,11 +45,11 @@ export function RallyTimeline({ v }: { v: MatchView }) {
   return (
     <Card padding="md" className="rounded-2xl">
       <Section
-        title="র‍্যালি বিবরণ"
+        title={tr.rally.title}
         rule
         meta={
-          <span className="text-xs text-muted">
-            মোট {bn(steps.length)} র‍্যালি
+          <span className="text-xs tabular-nums text-muted">
+            {tr.rally.total(steps.length)}
           </span>
         }
       >
@@ -70,15 +67,21 @@ export function RallyTimeline({ v }: { v: MatchView }) {
           </div>
           <div
             className="flex flex-wrap gap-1.5"
-            aria-label="র‍্যালির ধারাবাহিকতা"
+            aria-label={tr.rally.sequenceLabel}
           >
             {steps.map((s) => (
               <motion.span
                 key={s.index}
-                initial={reduced ? false : { opacity: 0, scale: 0.78 }}
+                initial={reduced ? false : { opacity: 0, scale: 0.6 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={broadcastTransition(reduced, 0.22)}
-                title={`র‍্যালি ${bn(s.index)}: ${s.winner === "a" ? nameA : nameB} (${s.scoreA}–${s.scoreB})${s.penaltyDrop ? " · ১৪→১৩" : ""}`}
+                transition={broadcastTransition(reduced, 0.24)}
+                title={tr.rally.rallyTitle(
+                  s.index,
+                  s.winner === "a" ? nameA : nameB,
+                  s.scoreA,
+                  s.scoreB,
+                  Boolean(s.penaltyDrop),
+                )}
                 className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md px-1 text-[10px] font-bold leading-none tabular-nums ${
                   s.penaltyDrop
                     ? "bg-ember text-bg"
@@ -87,7 +90,7 @@ export function RallyTimeline({ v }: { v: MatchView }) {
                       : "bg-white/20 text-fg"
                 }`}
               >
-                {bn(s.index)}
+                {digits(s.index)}
               </motion.span>
             ))}
           </div>
@@ -107,23 +110,25 @@ export function RallyTimeline({ v }: { v: MatchView }) {
                 className="flex items-center gap-3 py-2.5 text-sm"
               >
                 <span className="w-8 shrink-0 text-xs font-semibold tabular-nums text-muted">
-                  #{bn(s.index)}
+                  #{digits(s.index)}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">
                     <span className={s.winner === "a" ? "text-volt" : "text-fg"}>{winnerName}</span>
                   </p>
-                  <p className="truncate text-xs text-muted">সার্ভ: {serverName}</p>
+                  <p className="truncate text-xs text-muted">
+                    {tr.rally.serve}: {serverName}
+                  </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {s.penaltyDrop && (
                     <Badge variant="status" status="tie">
-                      ১৪→১৩
+                      {tr.rally.penaltyDrop}
                     </Badge>
                   )}
                   {s.winningPoint && (
                     <Badge variant="status" status="winner">
-                      জয়
+                      {tr.rally.win}
                     </Badge>
                   )}
                   <span className="num text-xl">
