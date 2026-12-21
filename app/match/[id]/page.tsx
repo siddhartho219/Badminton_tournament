@@ -7,22 +7,22 @@ import { RallyTimeline } from "@/components/RallyTimeline";
 import { Scoreboard } from "@/components/Scoreboard";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { LABELS } from "@/lib/config";
-import { bn, dateBn, dayInfo, teamName, timeBn } from "@/lib/format";
+import { dayInfo } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/lib/store";
-
-const STAGE = { group: "গ্রুপ পর্ব", sf: "সেমিফাইনাল", final: "ফাইনাল" } as const;
 
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
   const { t, ready } = useTournament();
+  const { tr, lang, digits, formatDate, formatTime, dayName, teamText } = useI18n();
   const reduced = useReducedMotion();
 
   if (!ready) {
     return (
       <div className="space-y-6">
-        <PageHeader backHref="/schedule" backLabel="← সূচিতে ফিরুন" eyebrow="ম্যাচ" />
+        <PageHeader backHref="/schedule" backLabel={tr.matchPage.backLabel} eyebrow={tr.hero.match} />
         <div className="min-h-[55vh]">
-          <p className="text-muted">লোড হচ্ছে…</p>
+          <p className="text-muted">{tr.hero.loading}</p>
         </div>
       </div>
     );
@@ -31,39 +31,58 @@ export default function MatchPage() {
   const v = t.byId[id];
   if (!v) notFound();
   const day = dayInfo(v.def.day);
+  const stageLabel =
+    v.def.stage === "group"
+      ? tr.hero.groupStage
+      : v.def.stage === "sf"
+        ? tr.hero.sf
+        : tr.hero.final;
+  const isTbd = !day || v.startsAt === null;
+  const scheduleDesc = isTbd
+    ? `${tr.status.tbdFull} · ${tr.schedule.knockoutNote}`
+    : `${dayName(v.def.day, true)}, ${formatDate(v.def.day)} · ${formatTime(v.startsAt!)}`;
+
   const calloutTeams = v.callout
     ? v.callout.sides
-        .map((s) => (s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB)))
+        .map((s) =>
+          teamText(s === "a" ? v.teamA : v.teamB, s === "a" ? v.placeholderA : v.placeholderB, v.def, s),
+        )
         .join(", ")
     : "";
   const calloutLabel = v.callout
     ? v.callout.kind === "gameBall"
-      ? LABELS.gameBall.bn
-      : LABELS.hope.bn
+      ? (lang === "en" ? LABELS.gameBall.en : LABELS.gameBall.bn)
+      : (lang === "en" ? LABELS.hope.en : LABELS.hope.bn)
     : "";
 
   return (
     <div className="space-y-6 sm:space-y-8">
       <PageHeader
         backHref="/schedule"
-        backLabel="← সূচিতে ফিরুন"
+        backLabel={tr.matchPage.backLabel}
         eyebrow={
           <span>
-            ম্যাচ {bn(v.def.no)} · {STAGE[v.def.stage]}
-            {v.def.group ? ` · গ্রুপ ${v.def.group}` : ""}
+            {tr.hero.match} {digits(v.def.no)} · {stageLabel}
+            {v.def.group ? ` · ${tr.hero.group} ${v.def.group}` : ""}
           </span>
         }
-        description={`${day?.bn}, ${dateBn(v.def.day)} · ${timeBn(v.startsAt)}`}
+        description={scheduleDesc}
         actions={
           <div className="flex items-center gap-2">
             {v.status === "live" && (
               <Badge variant="status" status="live" className="px-3 py-1">
-                লাইভ
+                {tr.status.live}
               </Badge>
             )}
-            <Badge variant="day" accent={day?.accent}>
-              {day?.bn}
-            </Badge>
+            {isTbd ? (
+              <Badge variant="neutral" className="border-volt-line/45 bg-volt-soft text-volt">
+                {tr.status.tbd}
+              </Badge>
+            ) : (
+              <Badge variant="day" accent={day.accent}>
+                {dayName(v.def.day)}
+              </Badge>
+            )}
           </div>
         }
       />
@@ -99,18 +118,33 @@ export default function MatchPage() {
             )}
           </AnimatePresence>
 
-          <div className="mt-6 flex justify-center border-t border-line pt-5">
-            {v.status === "scheduled" && <Countdown to={v.startsAt} />}
+          <div className="mt-6 flex flex-col items-center gap-2 border-t border-line pt-5 text-center">
+            {v.status === "scheduled" &&
+              (isTbd ? (
+                <>
+                  <Badge variant="neutral" className="border-volt-line/45 bg-volt-soft px-3.5 py-1 text-sm text-volt">
+                    {tr.status.tbdFull}
+                  </Badge>
+                  <p className="text-xs text-muted sm:text-sm">{tr.schedule.knockoutNote}</p>
+                </>
+              ) : (
+                <Countdown to={v.startsAt} />
+              ))}
             {v.status === "live" && (
               <span className="text-sm font-semibold text-muted">
                 {v.server
-                  ? `বর্তমান সার্ভ: ${v.server === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB)}`
-                  : "খেলা চলছে"}
+                  ? `${tr.matchPage.currentServe}: ${
+                      v.server === "a"
+                        ? teamText(v.teamA, v.placeholderA, v.def, "a")
+                        : teamText(v.teamB, v.placeholderB, v.def, "b")
+                    }`
+                  : tr.matchPage.livePlay}
               </span>
             )}
             {v.status === "done" && (
               <span className="text-sm font-semibold text-muted">
-                ম্যাচ শেষ{v.winnerTeam ? ` · বিজয়ী ${v.winnerTeam.bn}` : ""}
+                {tr.matchPage.finished}
+                {v.winnerTeam ? ` · ${tr.matchPage.winner} ${lang === "en" ? v.winnerTeam.en : v.winnerTeam.bn}` : ""}
               </span>
             )}
           </div>

@@ -50,9 +50,15 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
               )}
               <span className="text-xs leading-[1.4] text-muted">{stageText}</span>
             </div>
-            <Badge variant="day" accent={accent}>
-              {dayName(match.def.day)} · {formatDate(match.def.day)}
-            </Badge>
+            {day && match.startsAt !== null ? (
+              <Badge variant="day" accent={accent}>
+                {dayName(match.def.day)} · {formatDate(match.def.day)}
+              </Badge>
+            ) : (
+              <Badge variant="neutral" className="border-volt-line/45 bg-volt-soft text-volt">
+                {tr.status.tbdFull}
+              </Badge>
+            )}
           </div>
 
           {isLive ? (
@@ -84,7 +90,9 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
               <div className="flex flex-col items-center gap-3 border-t border-line pt-5 sm:pt-6">
                 <Countdown to={match.startsAt} />
                 <p className="text-sm leading-[1.5] text-muted">
-                  {tr.hero.startsAt}: {formatTime(match.startsAt)}
+                  {match.startsAt !== null
+                    ? `${tr.hero.startsAt}: ${formatTime(match.startsAt)}`
+                    : tr.schedule.knockoutNote}
                 </p>
               </div>
             </div>

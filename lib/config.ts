@@ -22,6 +22,9 @@ export const DAYS = [
   { date: "2026-12-27", bn: "রবিবার", en: "Sun", fullEn: "Sunday", accent: "#a855f7", start: "21:00" },
 ] as const;
 
+/** Sentinel day key for matches whose date & time are not yet announced (e.g. knockouts). */
+export const TBD_DAY = "TBD";
+
 /** Callout names at 13 and 14 points. Edit here if the wording changes. */
 export const LABELS = {
   hope: { bn: "হোপ বল", en: "Hope ball" },

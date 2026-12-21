@@ -4,7 +4,7 @@ import { useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MatchRow } from "@/components/MatchRow";
 import { Reveal } from "@/components/Reveal";
-import { Badge, PageHeader, Section } from "@/components/ui";
+import { Badge, Card, PageHeader, Section } from "@/components/ui";
 import { DAYS } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { activeDayOnScroll, pickScrollTargetMatchId, todayDhaka } from "@/lib/schedule-helpers";
@@ -181,6 +181,63 @@ export default function SchedulePage() {
                 </div>
               );
             })}
+
+            {/* Separate Knockout Stage card (M13–M15, Date TBD) */}
+            {(() => {
+              const koMatches = t.views.filter((v) => v.def.stage !== "group");
+              const koDone = koMatches.filter((v) => v.status === "done").length;
+              if (koMatches.length === 0) return null;
+              return (
+                <section id="knockout-stage" data-knockout-section="true" className="scroll-mt-36">
+                  <Card
+                    padding="none"
+                    className="surface-hairline overflow-hidden border-volt-line/40 bg-surface/90"
+                  >
+                    <div aria-hidden className="h-[3px] w-full bg-volt/80" />
+                    <div className="space-y-4 p-4 sm:p-6">
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span aria-hidden className="h-6 w-1 shrink-0 rounded-full bg-volt" />
+                            <h2 className="text-2xl font-bold leading-snug sm:text-3xl">
+                              {tr.schedule.knockoutTitle}
+                            </h2>
+                          </div>
+                          <p className="pl-3.5 text-xs leading-[1.5] text-muted sm:text-sm">
+                            {tr.schedule.knockoutNote}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="neutral" className="border-volt-line/45 bg-volt-soft text-volt">
+                            {tr.status.tbdFull}
+                          </Badge>
+                          <Badge variant="status" status={koDone === koMatches.length ? "done" : "scheduled"}>
+                            {tr.schedule.doneCount(koDone, koMatches.length)}
+                          </Badge>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        {koMatches.map((v, i) => {
+                          const isTarget = v.def.id === targetMatchId;
+                          return (
+                            <Reveal key={v.def.id} delay={i * 0.05}>
+                              <div
+                                id={`match-${v.def.id}`}
+                                data-next-match={isTarget ? "true" : undefined}
+                                className={`scroll-mt-36 rounded-2xl ${isTarget ? "ring-1 ring-volt-line" : ""}`}
+                              >
+                                <MatchRow v={v} />
+                              </div>
+                            </Reveal>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </Card>
+                </section>
+              );
+            })()}
           </div>
         </>
       )}

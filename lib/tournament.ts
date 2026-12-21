@@ -1,4 +1,4 @@
-import { DAYS, MATCH_GAP_MINUTES, MATCH_MINUTES, TZ_OFFSET } from "./config";
+import { DAYS, MATCH_GAP_MINUTES, MATCH_MINUTES, TBD_DAY, TZ_OFFSET } from "./config";
 import { calloutOf, replay, serverOf, type Callout } from "./rules";
 import { MATCHES, TEAM_BY_ID, TEAMS } from "./seed";
 import { computeStandings, type Result, type Row } from "./standings";
@@ -18,7 +18,7 @@ export interface MatchView {
   loserTeam: Team | null;
   server: Side | null;
   callout: Callout;
-  startsAt: number; // epoch ms
+  startsAt: number | null; // epoch ms, or null when date/time is TBD
   canScore: boolean;
 }
 
@@ -33,10 +33,11 @@ export interface Tournament {
   runnerUp: Team | null;
 }
 
-export function startsAtOf(def: MatchDef): number {
+export function startsAtOf(def: MatchDef): number | null {
+  if (!def.day || def.day === TBD_DAY) return null;
   const day = DAYS.find((d) => d.date === def.day);
-  const start = day?.start ?? "21:00";
-  return Date.parse(`${def.day}T${start}:00${TZ_OFFSET}`) + (def.slot - 1) * (MATCH_MINUTES + MATCH_GAP_MINUTES) * 60_000;
+  if (!day) return null;
+  return Date.parse(`${def.day}T${day.start}:00${TZ_OFFSET}`) + (def.slot - 1) * (MATCH_MINUTES + MATCH_GAP_MINUTES) * 60_000;
 }
 
 function placeholderFor(src: SlotSource): string {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { TBD_DAY } from "./config";
 import { timeEn } from "./i18n";
 import { MATCHES } from "./seed";
 import { buildTournament, startsAtOf } from "./tournament";
@@ -22,7 +23,11 @@ describe("schedule seed", () => {
     expect(byDay.size).toBe(4);
     for (const list of byDay.values()) {
       expect(list).toHaveLength(3);
-      expect(list.map((m) => timeEn(startsAtOf(m)))).toEqual(["9:00 PM", "9:40 PM", "10:20 PM"]);
+      expect(list.map((m) => {
+        const ts = startsAtOf(m);
+        expect(ts).not.toBeNull();
+        return timeEn(ts!);
+      })).toEqual(["9:00 PM", "9:40 PM", "10:20 PM"]);
       for (let i = 1; i < list.length; i++) {
         const prev = new Set([list[i - 1].teamA, list[i - 1].teamB]);
         expect(prev.has(list[i].teamA)).toBe(false);
@@ -103,6 +108,18 @@ describe("tournament flow", () => {
     const t = buildTournament(s);
     expect(t.groupDone.A).toBe(true);
     expect(t.byId["M13"].teamA).toBeNull(); // organizer must resolve (override) after a play-off
+  });
+
+  it("keeps knockouts M13-M15 off Dec 27 with no scheduled timestamp", () => {
+    const sunMatches = MATCHES.filter((m) => m.day === "2026-12-27");
+    expect(sunMatches.map((m) => m.id)).toEqual(["M10", "M11", "M12"]);
+
+    const knockouts = MATCHES.filter((m) => m.stage !== "group");
+    expect(knockouts.map((m) => m.id)).toEqual(["M13", "M14", "M15"]);
+    for (const m of knockouts) {
+      expect(m.day).toBe(TBD_DAY);
+      expect(startsAtOf(m)).toBeNull();
+    }
   });
 
   it("organizer override fills a knockout slot", () => {

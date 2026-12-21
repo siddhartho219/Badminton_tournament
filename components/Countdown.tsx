@@ -33,11 +33,19 @@ function CountdownDigit({ value, reduced }: { value: string; reduced: boolean | 
   );
 }
 
-export function Countdown({ to }: { to: number }) {
+export function Countdown({ to }: { to: number | null }) {
   const now = useNow();
   const reduced = useReducedMotion();
   const { tr, digits } = useI18n();
   const labels = tr.hero.countdown;
+
+  if (to === null || !Number.isFinite(to)) {
+    return (
+      <span className="inline-flex items-center rounded-full border border-volt-line/40 bg-volt-soft px-4 py-1.5 text-sm font-bold text-volt">
+        {tr.status.tbdFull}
+      </span>
+    );
+  }
 
   // Reserve exact height before hydration so there is zero layout shift.
   if (now === null) {

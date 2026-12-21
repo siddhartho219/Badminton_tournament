@@ -37,6 +37,8 @@ const DICT = {
       ongoing: "চলমান",
       tie: "টাই",
       groupDone: "গ্রুপ শেষ",
+      tbd: "তারিখ পরে",
+      tbdFull: "তারিখ ঘোষণা হবে",
     },
     hero: {
       eyebrow: "ব্যাডমিন্টন · ডাবলস · ২০২৬",
@@ -74,6 +76,15 @@ const DICT = {
       dayNavLabel: "দিনের সূচি",
       today: "আজ",
       doneCount: (d: number, total: number) => `${bn(d)}/${bn(total)} শেষ`,
+      knockoutTitle: "নকআউট পর্ব",
+      knockoutNote: "তারিখ ও সময় এখনো ঘোষণা করা হয়নি",
+    },
+    matchPage: {
+      backLabel: "← সূচিতে ফিরুন",
+      currentServe: "বর্তমান সার্ভ",
+      livePlay: "খেলা চলছে",
+      finished: "ম্যাচ শেষ",
+      winner: "বিজয়ী",
     },
     groups: {
       eyebrow: "গ্রুপ পর্ব",
@@ -153,6 +164,8 @@ const DICT = {
       ongoing: "ONGOING",
       tie: "TIE",
       groupDone: "COMPLETED",
+      tbd: "TBD",
+      tbdFull: "Date TBD",
     },
     hero: {
       eyebrow: "Badminton · Doubles · 2026",
@@ -190,6 +203,15 @@ const DICT = {
       dayNavLabel: "Match days",
       today: "Today",
       doneCount: (d: number, total: number) => `${d}/${total} done`,
+      knockoutTitle: "Knockout Stage",
+      knockoutNote: "Date & time to be announced",
+    },
+    matchPage: {
+      backLabel: "← Back to schedule",
+      currentServe: "Serving now",
+      livePlay: "Match in progress",
+      finished: "Match finished",
+      winner: "Winner",
     },
     groups: {
       eyebrow: "Group stage",

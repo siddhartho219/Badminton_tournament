@@ -1,3 +1,4 @@
+import { TBD_DAY } from "./config";
 import type { MatchDef, Team } from "./types";
 
 export const TEAMS: Team[] = [
@@ -52,29 +53,29 @@ export const MATCHES: MatchDef[] = [
   g(10, SUN, 1, "A", "a2", "a3"), // অনুজ–জয় vs বিশাল–সীমান্ত
   g(11, SUN, 2, "B", "b1", "b4"), // তীর্থ–শাওন vs অনুপ–বিপ্র
   g(12, SUN, 3, "B", "b2", "b3"), // সুজিত–সঞ্জয় vs হৃদয়–বিজয়
-  // Knockouts (Semifinals + Final)
+  // Knockouts (Semifinals + Final) — date & time not yet announced
   {
     id: "M13",
     no: 13,
     stage: "sf",
-    day: SUN,
-    slot: 4,
+    day: TBD_DAY,
+    slot: 1,
     from: { a: { kind: "rank", group: "A", rank: 1 }, b: { kind: "rank", group: "B", rank: 2 } },
   },
   {
     id: "M14",
     no: 14,
     stage: "sf",
-    day: SUN,
-    slot: 5,
+    day: TBD_DAY,
+    slot: 2,
     from: { a: { kind: "rank", group: "B", rank: 1 }, b: { kind: "rank", group: "A", rank: 2 } },
   },
   {
     id: "M15",
     no: 15,
     stage: "final",
-    day: SUN,
-    slot: 6,
+    day: TBD_DAY,
+    slot: 3,
     from: { a: { kind: "winner", match: "M13" }, b: { kind: "winner", match: "M14" } },
   },
 ];

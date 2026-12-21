@@ -26,7 +26,7 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
       <span
         aria-hidden
         className="absolute inset-y-3 left-0 w-0.5 rounded-full opacity-75 transition group-hover:opacity-100"
-        style={{ background: day?.accent ?? "var(--color-line-strong)" }}
+        style={{ background: day?.accent ?? (v.startsAt === null ? "var(--color-volt)" : "var(--color-line-strong)") }}
       />
       <div className="border-r border-line pr-2 text-center">
         <div className="text-[11px] leading-[1.2] text-muted sm:text-xs">{tr.hero.match}</div>
@@ -63,9 +63,15 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
       </div>
       <div className="shrink-0 text-right">
         {v.status === "scheduled" ? (
-          <span className="whitespace-nowrap text-xs font-medium tabular-nums text-muted sm:text-sm">
-            {formatTime(v.startsAt)}
-          </span>
+          v.startsAt !== null ? (
+            <span className="whitespace-nowrap text-xs font-medium tabular-nums text-muted sm:text-sm">
+              {formatTime(v.startsAt)}
+            </span>
+          ) : (
+            <Badge variant="neutral" className="border-volt-line/35 bg-volt-soft px-2 py-0.5 text-[11px] text-volt">
+              {tr.status.tbd}
+            </Badge>
+          )
         ) : (
           <div className="flex flex-col items-end gap-1">
             <span className="num text-2xl">

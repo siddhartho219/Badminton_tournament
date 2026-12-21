@@ -50,6 +50,11 @@ function Slot({ v, title }: { v: MatchView; title: string }) {
               {tr.status.done}
             </Badge>
           )}
+          {v.status === "scheduled" && v.startsAt === null && (
+            <Badge variant="neutral" className="border-volt-line/35 bg-volt-soft text-volt">
+              {tr.status.tbd}
+            </Badge>
+          )}
         </div>
         {(["a", "b"] as const).map((s) => {
           const name = teamText(

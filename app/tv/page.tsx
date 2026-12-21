@@ -48,7 +48,9 @@ function TvLiveSlide({ live, next }: { live: MatchView | null; next: MatchView |
             <span className="text-lg text-muted sm:text-xl">ম্যাচ {bn(m.def.no)}</span>
           </div>
           <Badge variant="day" accent={day?.accent} className="px-4 py-1 text-sm sm:text-base">
-            {day?.bn} · {dateBn(m.def.day)} · {timeBn(m.startsAt)}
+            {day && m.startsAt !== null
+              ? `${day.bn} · ${dateBn(m.def.day)} · ${timeBn(m.startsAt)}`
+              : "তারিখ ঘোষণা হবে"}
           </Badge>
         </div>
 
@@ -107,9 +109,11 @@ function TvUpcomingSlide({ matches }: { matches: MatchView[] }) {
                 </div>
                 <div className="flex flex-wrap items-center gap-3 sm:flex-col sm:items-end">
                   <Badge variant="day" accent={day?.accent} className="px-3 py-1 text-sm">
-                    {day?.bn} · {dateBn(m.def.day)}
+                    {day ? `${day.bn} · ${dateBn(m.def.day)}` : "তারিখ ঘোষণা হবে"}
                   </Badge>
-                  <p className="text-xl font-bold text-muted sm:text-2xl">{timeBn(m.startsAt)}</p>
+                  <p className="text-xl font-bold text-muted sm:text-2xl">
+                    {m.startsAt !== null ? timeBn(m.startsAt) : "তারিখ পরে"}
+                  </p>
                 </div>
               </div>
             </div>
