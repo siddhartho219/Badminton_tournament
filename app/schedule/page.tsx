@@ -1,12 +1,13 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MatchRow } from "@/components/MatchRow";
 import { Reveal } from "@/components/Reveal";
 import { Badge, Card, PageHeader, Section } from "@/components/ui";
 import { DAYS } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
+import { broadcastTransition, NAV_SPRING, REVEAL_VIEWPORT, springOrInstant } from "@/lib/motion";
 import { activeDayOnScroll, pickScrollTargetMatchId, todayDhaka } from "@/lib/schedule-helpers";
 import { useTournament } from "@/lib/store";
 import { useNow } from "@/lib/useNow";
@@ -115,8 +116,10 @@ export default function SchedulePage() {
                       </Badge>
                     )}
                     {isActive && (
-                      <span
+                      <motion.span
+                        layoutId="schedule-day-indicator"
                         aria-hidden
+                        transition={springOrInstant(reduced, NAV_SPRING)}
                         className="absolute inset-x-3 bottom-0 h-0.5 rounded-full"
                         style={{ background: d.accent }}
                       />
@@ -193,7 +196,14 @@ export default function SchedulePage() {
                     padding="none"
                     className="surface-hairline overflow-hidden border-volt-line/40 bg-surface/90"
                   >
-                    <div aria-hidden className="h-[3px] w-full bg-volt/80" />
+                    <motion.div
+                      aria-hidden
+                      initial={reduced ? false : { scaleX: 0 }}
+                      whileInView={{ scaleX: 1 }}
+                      viewport={REVEAL_VIEWPORT}
+                      transition={broadcastTransition(reduced, 0.55)}
+                      className="h-[3px] w-full origin-left bg-volt/80"
+                    />
                     <div className="space-y-4 p-4 sm:p-6">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
                         <div className="space-y-1">

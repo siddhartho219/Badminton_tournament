@@ -21,11 +21,11 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
   return (
     <Link
       href={href ?? `/match/${v.def.id}`}
-      className="group relative grid min-h-[70px] grid-cols-[2.9rem_1fr_auto] items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-surface px-3 py-3 transition hover:border-line-strong hover:bg-surface-2 sm:grid-cols-[3.5rem_1fr_auto] sm:gap-3 sm:px-4"
+      className="card-lift group relative grid min-h-[70px] grid-cols-[2.9rem_1fr_auto] items-center gap-2.5 overflow-hidden rounded-2xl border border-line bg-surface px-3 py-3 hover:border-line-strong hover:bg-surface-2 sm:grid-cols-[3.5rem_1fr_auto] sm:gap-3 sm:px-4"
     >
       <span
         aria-hidden
-        className="absolute inset-y-3 left-0 w-0.5 rounded-full opacity-75 transition group-hover:opacity-100"
+        className="absolute inset-y-3 left-0 w-0.5 origin-center rounded-full opacity-75 transition-[opacity,transform] duration-200 group-hover:scale-y-115 group-hover:opacity-100 motion-reduce:transition-none motion-reduce:group-hover:scale-y-100"
         style={{ background: day?.accent ?? (v.startsAt === null ? "var(--color-volt)" : "var(--color-line-strong)") }}
       />
       <div className="border-r border-line pr-2 text-center">

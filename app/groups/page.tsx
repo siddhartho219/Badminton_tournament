@@ -1,10 +1,11 @@
 "use client";
 
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { MatchRow } from "@/components/MatchRow";
 import { Reveal } from "@/components/Reveal";
 import { Badge, Card, PageHeader, Section } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
+import { broadcastTransition, ROW_SPRING, springOrInstant } from "@/lib/motion";
 import { teamForm } from "@/lib/schedule-helpers";
 import { TEAM_BY_ID } from "@/lib/seed";
 import { useTournament } from "@/lib/store";
@@ -16,12 +17,14 @@ function FormStrip({
   lossChar,
   winWord,
   lossWord,
+  reduced,
 }: {
   results: readonly ("W" | "L")[];
   winChar: string;
   lossChar: string;
   winWord: string;
   lossWord: string;
+  reduced: boolean | null;
 }) {
   if (results.length === 0) {
     return <span className="text-xs text-muted">—</span>;
@@ -32,15 +35,18 @@ function FormStrip({
       aria-label={results.map((r) => (r === "W" ? winWord : lossWord)).join(", ")}
     >
       {results.map((r, idx) => (
-        <span
+        <motion.span
           key={idx}
           title={r === "W" ? winWord : lossWord}
+          initial={reduced ? false : { opacity: 0, scale: 0.78 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={broadcastTransition(reduced, 0.28, idx * 0.04)}
           className={`inline-flex size-4 items-center justify-center rounded text-[10px] font-bold leading-[1.15] sm:size-5 sm:rounded-md sm:text-[11px] ${
             r === "W" ? "bg-volt text-bg" : "border border-ember-line bg-ember-soft text-ember"
           }`}
         >
           {r === "W" ? winChar : lossChar}
-        </span>
+        </motion.span>
       ))}
     </span>
   );
@@ -49,6 +55,7 @@ function FormStrip({
 export default function GroupsPage() {
   const { t, ready } = useTournament();
   const { tr, lang, digits } = useI18n();
+  const reduced = useReducedMotion();
   const cols = tr.groups.cols;
 
   return (
@@ -128,8 +135,8 @@ export default function GroupsPage() {
                           return (
                             <motion.tr
                               key={r.teamId}
-                              layout="position"
-                              transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                              layout={reduced ? false : "position"}
+                              transition={springOrInstant(reduced, ROW_SPRING)}
                               data-qualify-line={isQualifyLine ? "true" : undefined}
                               className={`${rowBorder} ${i < 2 ? "bg-volt-soft" : ""}`}
                             >
@@ -165,6 +172,7 @@ export default function GroupsPage() {
                                   lossChar={tr.groups.lossChar}
                                   winWord={tr.groups.winWord}
                                   lossWord={tr.groups.lossWord}
+                                  reduced={reduced}
                                 />
                               </td>
                             </motion.tr>
