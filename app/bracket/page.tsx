@@ -6,6 +6,7 @@ import { Reveal } from "@/components/Reveal";
 import { Badge, Card, PageHeader } from "@/components/ui";
 import { SEASON } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
+import { EASE_BROADCAST, REVEAL_VIEWPORT } from "@/lib/motion";
 import { useTournament } from "@/lib/store";
 import type { MatchView } from "@/lib/tournament";
 
@@ -34,7 +35,7 @@ function Slot({ v, title }: { v: MatchView; title: string }) {
     <Link href={`/match/${v.def.id}`} className="group block">
       <Card
         padding="sm"
-        className={`rounded-2xl transition group-hover:border-line-strong group-hover:bg-surface-2 ${
+        className={`card-lift rounded-2xl group-hover:border-line-strong group-hover:bg-surface-2 ${
           isDone ? "border-volt-line" : ""
         }`}
       >
@@ -105,8 +106,8 @@ function SfConnector({ sf1Done, sf2Done, reduced }: { sf1Done: boolean; sf2Done:
             vectorEffect="non-scaling-stroke"
             initial={{ pathLength: reduced ? 1 : 0 }}
             whileInView={{ pathLength: 1 }}
-            viewport={{ once: true, margin: "-60px" }}
-            transition={{ duration: reduced ? 0 : 0.75, ease: [0.22, 1, 0.36, 1] }}
+            viewport={REVEAL_VIEWPORT}
+            transition={{ duration: reduced ? 0 : 0.75, ease: EASE_BROADCAST }}
           />
         ))}
         {paths
@@ -121,7 +122,7 @@ function SfConnector({ sf1Done, sf2Done, reduced }: { sf1Done: boolean; sf2Done:
               vectorEffect="non-scaling-stroke"
               initial={{ pathLength: reduced ? 1 : 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: reduced ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: reduced ? 0 : 0.85, ease: EASE_BROADCAST }}
             />
           ))}
       </svg>
@@ -141,8 +142,8 @@ function FinalConnector({ done, reduced }: { done: boolean; reduced: boolean }) 
           vectorEffect="non-scaling-stroke"
           initial={{ pathLength: reduced ? 1 : 0 }}
           whileInView={{ pathLength: 1 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: reduced ? 0 : 0.65, delay: reduced ? 0 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+          viewport={REVEAL_VIEWPORT}
+          transition={{ duration: reduced ? 0 : 0.65, delay: reduced ? 0 : 0.3, ease: EASE_BROADCAST }}
         />
         {done && (
           <motion.path
@@ -153,7 +154,7 @@ function FinalConnector({ done, reduced }: { done: boolean; reduced: boolean }) 
             vectorEffect="non-scaling-stroke"
             initial={{ pathLength: reduced ? 1 : 0 }}
             animate={{ pathLength: 1 }}
-            transition={{ duration: reduced ? 0 : 0.7, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: reduced ? 0 : 0.7, ease: EASE_BROADCAST }}
           />
         )}
       </svg>
@@ -214,10 +215,16 @@ export default function BracketPage() {
                   data-champion-reveal="true"
                   initial={reduced ? false : { opacity: 0, scale: 0.94, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: reduced ? 0 : 0.55, ease: EASE_BROADCAST }}
                 >
                   <Card variant="volt" padding="lg" className="rounded-2xl text-center">
-                    <TrophyIcon />
+                    <motion.div
+                      initial={reduced ? false : { scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ duration: reduced ? 0 : 0.45, delay: reduced ? 0 : 0.12, ease: EASE_BROADCAST }}
+                    >
+                      <TrophyIcon />
+                    </motion.div>
                     <p className="eyebrow mt-3 text-volt">
                       {tr.bracket.champion} {digits(SEASON)}
                     </p>

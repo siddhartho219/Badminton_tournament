@@ -1,7 +1,9 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import { Badge, Card, Section } from "@/components/ui";
 import { bn, teamName } from "@/lib/format";
+import { broadcastTransition } from "@/lib/motion";
 import { buildRallyTimeline } from "@/lib/rally-timeline";
 import type { MatchView } from "@/lib/tournament";
 
@@ -10,6 +12,7 @@ import type { MatchView } from "@/lib/tournament";
  * Never stores derived data; renders an honest empty state for manual/unstarted matches.
  */
 export function RallyTimeline({ v }: { v: MatchView }) {
+  const reduced = useReducedMotion();
   const nameA = teamName(v.teamA, v.placeholderA);
   const nameB = teamName(v.teamB, v.placeholderB);
 
@@ -70,10 +73,13 @@ export function RallyTimeline({ v }: { v: MatchView }) {
             aria-label="র‍্যালির ধারাবাহিকতা"
           >
             {steps.map((s) => (
-              <span
+              <motion.span
                 key={s.index}
+                initial={reduced ? false : { opacity: 0, scale: 0.78 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={broadcastTransition(reduced, 0.22)}
                 title={`র‍্যালি ${bn(s.index)}: ${s.winner === "a" ? nameA : nameB} (${s.scoreA}–${s.scoreB})${s.penaltyDrop ? " · ১৪→১৩" : ""}`}
-                className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md px-1 text-[10px] font-bold leading-none ${
+                className={`inline-flex h-6 min-w-[1.5rem] items-center justify-center rounded-md px-1 text-[10px] font-bold leading-none tabular-nums ${
                   s.penaltyDrop
                     ? "bg-ember text-bg"
                     : s.winner === "a"
@@ -82,7 +88,7 @@ export function RallyTimeline({ v }: { v: MatchView }) {
                 }`}
               >
                 {bn(s.index)}
-              </span>
+              </motion.span>
             ))}
           </div>
         </div>
@@ -93,8 +99,14 @@ export function RallyTimeline({ v }: { v: MatchView }) {
             const winnerName = s.winner === "a" ? nameA : nameB;
             const serverName = s.server === "a" ? nameA : nameB;
             return (
-              <li key={s.index} className="flex items-center gap-3 py-2.5 text-sm">
-                <span className="w-8 shrink-0 text-xs font-semibold text-muted">
+              <motion.li
+                key={s.index}
+                initial={reduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={broadcastTransition(reduced, 0.24)}
+                className="flex items-center gap-3 py-2.5 text-sm"
+              >
+                <span className="w-8 shrink-0 text-xs font-semibold tabular-nums text-muted">
                   #{bn(s.index)}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -118,7 +130,7 @@ export function RallyTimeline({ v }: { v: MatchView }) {
                     {s.scoreA}–{s.scoreB}
                   </span>
                 </div>
-              </li>
+              </motion.li>
             );
           })}
         </ol>

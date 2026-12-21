@@ -1,23 +1,28 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Badge } from "@/components/ui";
 import { LABELS } from "@/lib/config";
 import { teamName } from "@/lib/format";
+import { broadcastTransition, DIGIT_SPRING } from "@/lib/motion";
 import type { MatchView } from "@/lib/tournament";
 import type { Side } from "@/lib/types";
 
-function Digits({ value }: { value: number }) {
+function Digits({ value, reduced }: { value: number; reduced: boolean | null }) {
+  if (reduced) {
+    return <span className="inline-block tabular-nums">{value}</span>;
+  }
+
   return (
     <span className="relative inline-block overflow-hidden align-bottom">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={value}
-          className="inline-block"
+          className="inline-block tabular-nums"
           initial={{ y: "65%", opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "-65%", opacity: 0 }}
-          transition={{ duration: 0.25, ease: "easeOut" }}
+          transition={DIGIT_SPRING}
         >
           {value}
         </motion.span>
@@ -35,6 +40,7 @@ export function Scoreboard({
   compact?: boolean;
   hero?: boolean;
 }) {
+  const reduced = useReducedMotion();
   const sides: Side[] = ["a", "b"];
   const label = v.callout ? (v.callout.kind === "gameBall" ? LABELS.gameBall.bn : LABELS.hope.bn) : null;
   const numSize = compact
@@ -71,19 +77,28 @@ export function Scoreboard({
               {name}
             </p>
             <p className={`num mt-1 ${numSize} ${isWinner ? "text-volt" : ""}`}>
-              <Digits value={v.score[s]} />
+              <Digits value={v.score[s]} reduced={reduced} />
             </p>
             <div className="mt-4 flex min-h-7 flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
-              {isServing && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-volt-line bg-volt-soft px-2.5 py-0.5 font-semibold text-volt">
-                  <span aria-hidden className="pulse inline-block size-2 rounded-full bg-volt" /> সার্ভ
-                </span>
-              )}
+              <AnimatePresence mode="popLayout" initial={false}>
+                {isServing && (
+                  <motion.span
+                    key="serve"
+                    initial={reduced ? false : { opacity: 0, scale: 0.92 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={reduced ? undefined : { opacity: 0, scale: 0.92 }}
+                    transition={broadcastTransition(reduced, 0.22)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-volt-line bg-volt-soft px-2.5 py-0.5 font-semibold text-volt"
+                  >
+                    <span aria-hidden className="pulse inline-block size-2 rounded-full bg-volt" /> সার্ভ
+                  </motion.span>
+                )}
+              </AnimatePresence>
               {flagged && label && v.callout && (
                 <motion.span
-                  initial={{ scale: 0.9, opacity: 0, y: 4 }}
+                  initial={reduced ? false : { scale: 0.9, opacity: 0, y: 4 }}
                   animate={{ scale: 1, opacity: 1, y: 0 }}
-                  transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                  transition={broadcastTransition(reduced, 0.25)}
                 >
                   <Badge variant="status" status={v.callout.kind === "gameBall" ? "gameBall" : "hope"}>
                     {label}
@@ -91,9 +106,15 @@ export function Scoreboard({
                 </motion.span>
               )}
               {isWinner && (
-                <Badge variant="status" status="winner">
-                  বিজয়ী
-                </Badge>
+                <motion.span
+                  initial={reduced ? false : { scale: 0.9, opacity: 0, y: 4 }}
+                  animate={{ scale: 1, opacity: 1, y: 0 }}
+                  transition={broadcastTransition(reduced, 0.3)}
+                >
+                  <Badge variant="status" status="winner">
+                    বিজয়ী
+                  </Badge>
+                </motion.span>
               )}
             </div>
           </div>
