@@ -1,9 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { DIGIT_SPRING } from "@/components/Skeleton";
 import { parts } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { broadcastTransition, DIGIT_SPRING } from "@/lib/motion";
 import { useNow } from "@/lib/useNow";
 
 function CountdownDigit({ value, reduced }: { value: string; reduced: boolean | null }) {
@@ -78,16 +78,19 @@ export function Countdown({ to }: { to: number | null }) {
 
   return (
     <div className="grid w-full max-w-md grid-cols-4 gap-2 sm:gap-3" aria-label={tr.hero.countdownLabel}>
-      {cells.map(([n, label]) => {
+      {cells.map(([n, label], i) => {
         const display = digits(String(n).padStart(2, "0"));
         return (
-          <div
+          <motion.div
             key={label}
+            initial={reduced ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={broadcastTransition(reduced, 0.35, i * 0.04)}
             className="min-w-0 rounded-2xl border border-hairline bg-surface-2/85 px-1.5 py-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:px-3 sm:py-3"
           >
             <CountdownDigit value={display} reduced={reduced} />
             <div className="mt-1 text-xs leading-[1.3] text-muted">{label}</div>
-          </div>
+          </motion.div>
         );
       })}
     </div>

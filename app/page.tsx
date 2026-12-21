@@ -9,6 +9,7 @@ import { ShuttleHero } from "@/components/ShuttleHero";
 import { HeroMatchSkeleton } from "@/components/Skeleton";
 import { Card, Section } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
+import { EASE_BROADCAST } from "@/lib/motion";
 import { useTournament } from "@/lib/store";
 
 const QUICK_KEYS = [
@@ -64,7 +65,7 @@ export default function Home() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.2, ease: EASE_BROADCAST }}
             >
               <HeroMatchSkeleton />
             </motion.div>
@@ -73,7 +74,7 @@ export default function Home() {
               key="champion"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.35, ease: EASE_BROADCAST }}
             >
               <Card variant="volt" padding="lg" className="text-center">
                 <p className="eyebrow text-volt">{tr.hero.championYear}</p>
@@ -93,7 +94,7 @@ export default function Home() {
                 key={`match-${m.def.id}-${t.live ? "live" : "next"}`}
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.35, ease: EASE_BROADCAST }}
               >
                 <HeroMatchCard match={m} isLive={!!t.live} />
               </motion.div>
@@ -108,13 +109,13 @@ export default function Home() {
             <Link key={c.href} href={c.href} className="group block min-w-0">
               <Card
                 padding="none"
-                className="surface-hairline flex h-full min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl border-hairline px-2 py-3 text-center transition group-hover:border-volt-line group-hover:bg-surface-2 sm:min-h-[104px] sm:items-start sm:justify-between sm:p-5 sm:text-left"
+                className="surface-hairline card-lift flex h-full min-h-[78px] flex-col items-center justify-center gap-1.5 rounded-2xl border-hairline px-2 py-3 text-center group-hover:border-volt-line group-hover:bg-surface-2 sm:min-h-[104px] sm:items-start sm:justify-between sm:p-5 sm:text-left"
               >
                 <QuickIcon kind={c.key} />
                 <div className="min-w-0">
                   <p className="text-[13px] font-bold leading-[1.25] text-fg sm:text-lg">
                     {tr.hero.quick[c.key].title}
-                    <span aria-hidden className="ml-1 hidden transition group-hover:translate-x-1 sm:inline-block">
+                    <span aria-hidden className="ml-1 hidden transition-transform group-hover:translate-x-1 sm:inline-block">
                       →
                     </span>
                   </p>

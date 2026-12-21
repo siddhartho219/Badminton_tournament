@@ -4,6 +4,7 @@ import { motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WordReveal } from "@/components/Reveal";
 import { useI18n } from "@/lib/i18n";
+import { EASE_BROADCAST } from "@/lib/motion";
 
 interface Size {
   w: number;
@@ -60,7 +61,11 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
   });
 
   const yearY = useTransform(scrollYProgress, [0, 1], [0, -72]);
+  const headlineY = useTransform(scrollYProgress, [0, 1], [0, -16]);
   const trailLength = useTransform(scrollYProgress, [0, 1], [0.18, 1]);
+  const wakeRef0 = useRef<SVGCircleElement>(null);
+  const wakeRef1 = useRef<SVGCircleElement>(null);
+  const wakeRef2 = useRef<SVGCircleElement>(null);
 
   const measure = useCallback(() => {
     const el = containerRef.current;
@@ -100,7 +105,22 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
     const deg = Math.atan2(next.y - prev.y, next.x - prev.x) * (180 / Math.PI);
 
     shuttle.style.transform = `translate3d(${pt.x - 17}px, ${pt.y - 17}px, 0) rotate(${deg}deg)`;
-  }, []);
+
+    const wakeRefs = [wakeRef0.current, wakeRef1.current, wakeRef2.current];
+    const offsets = [0.055, 0.11, 0.165];
+    const opacities = [0.55, 0.34, 0.18];
+    wakeRefs.forEach((dot, i) => {
+      if (!dot) return;
+      const wp = p - offsets[i];
+      if (wp <= 0 || reduced) {
+        dot.style.opacity = "0";
+        return;
+      }
+      const wpt = path.getPointAtLength(wp * len);
+      dot.style.transform = `translate3d(${wpt.x}px, ${wpt.y}px, 0)`;
+      dot.style.opacity = String(opacities[i]);
+    });
+  }, [reduced]);
 
   // Re-position whenever path geometry or reduced-motion state updates.
   useEffect(() => {
@@ -151,8 +171,12 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
               strokeLinecap="round"
               initial={{ pathLength: reduced ? 1 : 0 }}
               animate={{ pathLength: 1 }}
-              transition={{ duration: reduced ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: reduced ? 0 : 0.9, ease: EASE_BROADCAST }}
             />
+            {/* Subtle scroll-linked wake dots trailing the shuttlecock */}
+            <circle ref={wakeRef0} cx="0" cy="0" r="2.6" fill="var(--color-volt)" style={{ opacity: 0 }} />
+            <circle ref={wakeRef1} cx="0" cy="0" r="2.1" fill="var(--color-volt)" style={{ opacity: 0 }} />
+            <circle ref={wakeRef2} cx="0" cy="0" r="1.6" fill="var(--color-volt)" style={{ opacity: 0 }} />
             {/* Scroll-linked flight trail */}
             <motion.path
               ref={pathRef}
@@ -199,15 +223,17 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
         >
           2026
         </motion.div>
-        <p className="eyebrow mb-2.5 text-volt sm:mb-3">{tr.hero.eyebrow}</p>
-        <h1 className="relative text-4xl font-extrabold leading-[1.22] sm:text-6xl">
-          <WordReveal key={`l1-${tr.hero.titleLine1}`} text={tr.hero.titleLine1} />
-          <br />
-          <WordReveal key={`l2-${tr.hero.titleLine2}`} text={tr.hero.titleLine2} className="text-volt" />
-        </h1>
-        <p className="relative mt-3.5 max-w-xl leading-[1.6] text-muted sm:mt-4">
-          {tr.hero.subtitle}
-        </p>
+        <motion.div style={{ y: reduced ? 0 : headlineY }} className="relative">
+          <p className="eyebrow mb-2.5 text-volt sm:mb-3">{tr.hero.eyebrow}</p>
+          <h1 className="relative text-4xl font-extrabold leading-[1.22] sm:text-6xl">
+            <WordReveal key={`l1-${tr.hero.titleLine1}`} text={tr.hero.titleLine1} />
+            <br />
+            <WordReveal key={`l2-${tr.hero.titleLine2}`} text={tr.hero.titleLine2} className="text-volt" />
+          </h1>
+          <p className="relative mt-3.5 max-w-xl leading-[1.6] text-muted sm:mt-4">
+            {tr.hero.subtitle}
+          </p>
+        </motion.div>
       </section>
 
       {/* Landing anchor directly at the top edge of the live/next-match card */}

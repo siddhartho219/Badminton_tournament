@@ -1,11 +1,13 @@
 "use client";
 
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { Countdown } from "@/components/Countdown";
 import { Scoreboard } from "@/components/Scoreboard";
 import { Badge, Card } from "@/components/ui";
 import { dayInfo } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { broadcastTransition } from "@/lib/motion";
 import type { MatchView } from "@/lib/tournament";
 
 export interface HeroMatchCardProps {
@@ -19,6 +21,7 @@ export interface HeroMatchCardProps {
  */
 export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
   const { tr, digits, formatDate, formatTime, dayName, teamText } = useI18n();
+  const reduced = useReducedMotion();
   const day = dayInfo(match.def.day);
   const accent = day?.accent ?? "var(--color-volt)";
   const stageText =
@@ -29,14 +32,24 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
   return (
     <div className="relative">
       {/* Subtle radial arena spotlight behind the hero match card */}
-      <div
+      <motion.div
         aria-hidden
+        initial={reduced ? false : { opacity: 0, scale: 0.96 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={broadcastTransition(reduced, 0.7)}
         className="hero-spotlight pointer-events-none absolute -inset-x-4 -top-10 -bottom-6 -z-10 rounded-[2.5rem] sm:-inset-x-10"
       />
 
       <Card padding="none" className="surface-hairline relative overflow-hidden border-hairline">
-        {/* Day-accent top hairline */}
-        <div aria-hidden className="h-[3px] w-full" style={{ background: accent }} />
+        {/* Day-accent top hairline wipe */}
+        <motion.div
+          aria-hidden
+          initial={reduced ? false : { scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={broadcastTransition(reduced, 0.55, 0.08)}
+          className="h-[3px] w-full origin-left"
+          style={{ background: accent }}
+        />
 
         <div className="p-4 sm:p-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 border-b border-line pb-4 sm:mb-6">
@@ -64,9 +77,9 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
           {isLive ? (
             <Link href={`/match/${match.def.id}`} className="group block rounded-2xl transition">
               <Scoreboard v={match} />
-              <div className="mt-5 flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-volt-line bg-volt-soft px-4 text-sm font-bold text-volt transition group-hover:bg-volt/20">
+              <div className="card-lift mt-5 flex min-h-[48px] items-center justify-center gap-2 rounded-full border border-volt-line bg-volt-soft px-4 text-sm font-bold text-volt group-hover:bg-volt/20">
                 <span>{tr.hero.viewLive}</span>
-                <span aria-hidden className="transition group-hover:translate-x-1">→</span>
+                <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
               </div>
             </Link>
           ) : (
