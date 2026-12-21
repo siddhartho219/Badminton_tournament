@@ -2,9 +2,16 @@
 export function CourtBackdrop() {
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute -top-40 left-1/2 h-[480px] w-[900px] -translate-x-1/2 rounded-full bg-volt/[0.07] blur-3xl" />
+      <div className="absolute -top-32 left-1/2 h-[420px] w-full max-w-[860px] -translate-x-1/2 rounded-full bg-volt/[0.065] blur-3xl" />
+      <div
+        className="absolute inset-x-0 bottom-0 h-[340px]"
+        style={{
+          background:
+            "radial-gradient(60% 100% at 50% 100%, rgba(21, 31, 25, 0.35) 0%, rgba(7, 11, 9, 0) 75%)",
+        }}
+      />
       <svg
-        className="absolute inset-0 h-full w-full text-white/[0.055]"
+        className="absolute inset-0 h-full w-full text-white/[0.05]"
         viewBox="0 0 610 1340"
         preserveAspectRatio="xMidYMid slice"
         fill="none"

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/anek-bangla";
 import "@fontsource/barlow-condensed/700.css";
 import "./globals.css";
@@ -9,6 +9,11 @@ import { TournamentProvider } from "@/lib/store";
 export const metadata: Metadata = {
   title: "রামকানাই টুর্নামেন্ট ২০২৬",
   description: "ব্যাডমিন্টন টুর্নামেন্টের সূচি, লাইভ স্কোর, গ্রুপ টেবিল ও ইতিহাস।",
+};
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: "#070b09",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

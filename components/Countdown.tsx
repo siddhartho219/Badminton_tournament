@@ -1,38 +1,42 @@
 "use client";
 
-import { useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
-import { Stat } from "@/components/ui";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { DIGIT_SPRING } from "@/components/Skeleton";
 import { bn, parts } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 
-const COUNT_UP_MS = 650;
 const LABELS = ["দিন", "ঘণ্টা", "মিনিট", "সেকেন্ড"] as const;
+
+function CountdownDigit({ value, reduced }: { value: string; reduced: boolean | null }) {
+  if (reduced) {
+    return (
+      <div className="tabular-nums text-2xl font-bold leading-[1.15] text-fg sm:text-3xl">
+        {value}
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-[1.15em] overflow-hidden text-2xl font-bold leading-[1.15] text-fg sm:text-3xl">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={value}
+          className="inline-block tabular-nums leading-[1.15]"
+          initial={{ y: "65%", opacity: 0 }}
+          animate={{ y: "0%", opacity: 1 }}
+          exit={{ y: "-65%", opacity: 0 }}
+          transition={DIGIT_SPRING}
+        >
+          {value}
+        </motion.span>
+      </AnimatePresence>
+    </div>
+  );
+}
 
 export function Countdown({ to }: { to: number }) {
   const now = useNow();
   const reduced = useReducedMotion();
-  const [introProgress, setIntroProgress] = useState(0);
-  const startedRef = useRef(false);
-
-  useEffect(() => {
-    if (now === null || reduced || startedRef.current) return;
-    startedRef.current = true;
-    const start = performance.now();
-    let raf = 0;
-
-    const frame = (ts: number) => {
-      const raw = Math.min(1, (ts - start) / COUNT_UP_MS);
-      const eased = 1 - Math.pow(1 - raw, 3);
-      setIntroProgress(eased);
-      if (raw < 1) {
-        raf = requestAnimationFrame(frame);
-      }
-    };
-
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [now, reduced]);
 
   // Reserve exact height before hydration so there is zero layout shift.
   if (now === null) {
@@ -41,36 +45,40 @@ export function Countdown({ to }: { to: number }) {
         {LABELS.map((label) => (
           <div
             key={label}
-            className="min-w-[4.1rem] rounded-2xl border border-line bg-surface-2 px-2 py-2.5 sm:px-3"
+            className="min-w-0 rounded-2xl border border-hairline bg-surface-2/85 px-1.5 py-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:px-3 sm:py-3"
           >
-            <Stat value="০০" label={label} tone="muted" />
+            <div className="tabular-nums text-2xl font-bold leading-[1.15] text-muted sm:text-3xl">০০</div>
+            <div className="mt-1 text-xs leading-[1.3] text-muted">{label}</div>
           </div>
         ))}
       </div>
     );
   }
 
-  if (now >= to) return <p className="text-lg font-semibold text-volt">শুরুর সময় হয়ে গেছে</p>;
+  if (now >= to) return <p className="text-lg font-semibold leading-[1.35] text-volt">শুরুর সময় হয়ে গেছে</p>;
 
   const p = parts(to - now);
-  const factor = reduced ? 1 : introProgress;
   const cells: [number, string][] = [
-    [Math.round(p.d * factor), LABELS[0]],
-    [Math.round(p.h * factor), LABELS[1]],
-    [Math.round(p.m * factor), LABELS[2]],
-    [Math.round(p.s * factor), LABELS[3]],
+    [p.d, LABELS[0]],
+    [p.h, LABELS[1]],
+    [p.m, LABELS[2]],
+    [p.s, LABELS[3]],
   ];
 
   return (
     <div className="grid w-full max-w-md grid-cols-4 gap-2 sm:gap-3" aria-label="শুরুর কাউন্টডাউন">
-      {cells.map(([n, label]) => (
-        <div
-          key={label}
-          className="min-w-[4.1rem] rounded-2xl border border-line bg-surface-2 px-2 py-2.5 sm:px-3"
-        >
-          <Stat value={bn(String(n).padStart(2, "0"))} label={label} />
-        </div>
-      ))}
+      {cells.map(([n, label]) => {
+        const display = bn(String(n).padStart(2, "0"));
+        return (
+          <div
+            key={label}
+            className="min-w-0 rounded-2xl border border-hairline bg-surface-2/85 px-1.5 py-2.5 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] sm:px-3 sm:py-3"
+          >
+            <CountdownDigit value={display} reduced={reduced} />
+            <div className="mt-1 text-xs leading-[1.3] text-muted">{label}</div>
+          </div>
+        );
+      })}
     </div>
   );
 }

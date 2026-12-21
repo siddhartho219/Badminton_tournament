@@ -4,6 +4,8 @@
   --color-bg: #070b09;
   --color-surface: #0e1511;
   --color-surface-2: #151f19;
+  --color-glass: rgba(10, 16, 13, 0.82);
+  --color-hairline: rgba(255, 255, 255, 0.08);
   --color-line: rgba(255, 255, 255, 0.09);
   --color-line-strong: rgba(255, 255, 255, 0.16);
   --color-fg: #eef3ee;
@@ -58,6 +60,70 @@ body {
 }
 .pulse { animation: pulse-ring 1.6s ease-out infinite; }
 
+@keyframes landing-ring {
+  0% { transform: scale(0.8); opacity: 0.75; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+.landing-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: landing-ring 950ms cubic-bezier(0.22, 1, 0.36, 1) 250ms 1 forwards;
+}
+
+@keyframes shimmer-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+@layer utilities {
+  .surface-hairline {
+    border: 1px solid var(--color-hairline);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 18px 42px -24px rgba(0, 0, 0, 0.8);
+  }
+
+  .nav-glass {
+    background: var(--color-glass);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--color-hairline);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 16px 40px -12px rgba(0, 0, 0, 0.78);
+  }
+
+  .hero-spotlight {
+    background: radial-gradient(
+      62% 56% at 50% 6%,
+      rgba(200, 255, 58, 0.12) 0%,
+      rgba(21, 31, 25, 0.05) 48%,
+      rgba(7, 11, 9, 0) 78%
+    );
+  }
+
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.06) 50%,
+      rgba(255, 255, 255, 0) 100%
+    );
+    transform: translateX(-100%);
+    animation: shimmer-sweep 1.5s ease-in-out infinite;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pulse { animation: none; }
+  .landing-pulse { animation: none; opacity: 0; }
+  .skeleton-shimmer::after { animation: none; display: none; }
 }

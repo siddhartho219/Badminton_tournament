@@ -121,7 +121,7 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
   const arcD = `M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
 
   return (
-    <div ref={containerRef} className="relative space-y-12 pb-2 sm:space-y-16">
+    <div ref={containerRef} className="relative space-y-10 overflow-x-clip pb-2 sm:space-y-16">
       {/* Decorative SVG flight arc & shuttlecock (zero layout flow impact) */}
       {box.w > 0 && box.h > 0 && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-x-clip">
@@ -140,7 +140,18 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
               strokeWidth="1.5"
               strokeDasharray="4 6"
             />
-            {/* Animated flight trail */}
+            {/* One-time subtle mount stroke-draw sheen */}
+            <motion.path
+              d={arcD}
+              stroke="var(--color-volt)"
+              strokeOpacity="0.24"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              initial={{ pathLength: reduced ? 1 : 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: reduced ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
+            />
+            {/* Scroll-linked flight trail */}
             <motion.path
               ref={pathRef}
               d={arcD}
@@ -149,6 +160,16 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
               strokeWidth="2"
               strokeLinecap="round"
               style={{ pathLength: reduced ? 1 : trailLength }}
+            />
+            {/* One-time soft landing pulse ring on mount */}
+            <circle
+              cx={endX}
+              cy={endY}
+              r="7"
+              fill="none"
+              stroke="var(--color-volt)"
+              strokeWidth="1.5"
+              className={reduced ? "opacity-0" : "landing-pulse"}
             />
             {/* Landing target ring on the next-match card */}
             <circle cx={endX} cy={endY} r="7" fill="var(--color-bg)" stroke="var(--color-volt)" strokeOpacity="0.55" strokeWidth="1.5" />
@@ -168,21 +189,21 @@ export function ShuttleHero({ children }: { children: ReactNode }) {
       )}
 
       {/* Hero headline */}
-      <section className="relative pt-6 sm:pt-10">
+      <section className="relative pt-4 sm:pt-10">
         <motion.div
           aria-hidden
           style={{ y: reduced ? 0 : yearY }}
-          className="num pointer-events-none absolute -right-2 -top-6 select-none text-[9.5rem] text-white/[0.04] sm:text-[18rem]"
+          className="num pointer-events-none absolute right-0 -top-4 select-none text-[8.5rem] text-white/[0.04] sm:-top-6 sm:text-[18rem]"
         >
           2026
         </motion.div>
-        <p className="eyebrow mb-3 text-volt">ব্যাডমিন্টন · ডাবলস · ২০২৬</p>
-        <h1 className="relative text-4xl font-extrabold leading-tight sm:text-6xl">
+        <p className="eyebrow mb-2.5 text-volt sm:mb-3">ব্যাডমিন্টন · ডাবলস · ২০২৬</p>
+        <h1 className="relative text-4xl font-extrabold leading-[1.22] sm:text-6xl">
           <WordReveal text="শ্রী শ্রী রামকানাই" />
           <br />
           <WordReveal text="টুর্নামেন্ট" className="text-volt" />
         </h1>
-        <p className="relative mt-4 max-w-xl text-muted">
+        <p className="relative mt-3.5 max-w-xl leading-[1.6] text-muted sm:mt-4">
           ৮টি জুটি, দুই গ্রুপ, একটি ট্রফি। সূচি, লাইভ স্কোর আর প্রতি বছরের ইতিহাস এক জায়গায়।
         </p>
       </section>

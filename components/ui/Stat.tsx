@@ -33,7 +33,7 @@ export function Stat({
 }: StatProps) {
   return (
     <div className={`${ALIGN_CLASSES[align]} ${className}`.trim()}>
-      <div className={`${numeric ? "num text-3xl" : "text-2xl font-bold leading-none sm:text-3xl"} ${TONE_CLASSES[tone]}`}>
+      <div className={`${numeric ? "num text-3xl" : "tabular-nums text-2xl font-bold leading-[1.15] sm:text-3xl"} ${TONE_CLASSES[tone]}`}>
         {value}
       </div>
       <div className="mt-1.5 text-xs text-muted">{label}</div>
