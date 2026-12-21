@@ -244,13 +244,15 @@ export default function TvPage() {
   const { t, ready } = useTournament();
   const reduced = useReducedMotion();
   const [slideIndex, setSlideIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
+    if (paused) return;
     const id = window.setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % SLIDES.length);
     }, CYCLE_MS);
     return () => window.clearInterval(id);
-  }, []);
+  }, [paused]);
 
   const currentSlide = SLIDES[slideIndex];
   const nextThree = t.views
@@ -267,7 +269,7 @@ export default function TvPage() {
             {TOURNAMENT.shortBn} <span className="text-volt">{bn(SEASON)}</span>
           </h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span
             data-tv-slide={currentSlide.id}
             className="text-lg font-bold text-volt sm:text-xl"
@@ -290,21 +292,46 @@ export default function TvPage() {
               </span>
             ))}
           </div>
+          <button
+            type="button"
+            data-tv-pause={paused ? "paused" : "playing"}
+            aria-pressed={paused}
+            aria-label={paused ? "স্বয়ংক্রিয় পরিবর্তন চালু করুন" : "স্বয়ংক্রিয় পরিবর্তন থামান"}
+            onClick={() => setPaused((p) => !p)}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-surface-2 px-4 text-sm font-semibold text-fg transition hover:border-volt-line hover:text-volt"
+          >
+            {paused ? (
+              <>
+                <svg viewBox="0 0 16 16" fill="currentColor" className="size-3.5 text-volt" aria-hidden="true">
+                  <path d="M4 2.5 13 8l-9 5.5V2.5Z" />
+                </svg>
+                <span>চালু করুন</span>
+              </>
+            ) : (
+              <>
+                <svg viewBox="0 0 16 16" fill="currentColor" className="size-3.5 text-muted" aria-hidden="true">
+                  <rect x="3" y="2.5" width="3.5" height="11" rx="1" />
+                  <rect x="9.5" y="2.5" width="3.5" height="11" rx="1" />
+                </svg>
+                <span>বিরতি</span>
+              </>
+            )}
+          </button>
         </div>
       </header>
 
-      {/* Active slide content */}
-      <div className="flex-1 content-center">
+      {/* Active slide content (horizontal slide + cross-fade) */}
+      <div className="flex-1 content-center overflow-x-clip">
         {!ready ? (
           <p className="text-center text-2xl text-muted">লোড হচ্ছে…</p>
         ) : (
           <AnimatePresence mode="wait">
             <motion.div
               key={currentSlide.id}
-              initial={reduced ? false : { opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: -12 }}
-              transition={{ duration: reduced ? 0 : 0.35, ease: EASE_BROADCAST }}
+              initial={reduced ? false : { opacity: 0, x: 36 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduced ? undefined : { opacity: 0, x: -36 }}
+              transition={{ duration: reduced ? 0 : 0.36, ease: EASE_BROADCAST }}
             >
               {currentSlide.id === "live" && <TvLiveSlide live={t.live} next={t.next} reduced={reduced} />}
               {currentSlide.id === "upcoming" && <TvUpcomingSlide matches={nextThree} reduced={reduced} />}
@@ -315,10 +342,10 @@ export default function TvPage() {
         )}
       </div>
 
-      {/* Subtle 15s cycle progress bar (static under reduced motion) */}
+      {/* Subtle 15s cycle progress bar (static when paused or under reduced motion) */}
       <div aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-line">
-        {reduced ? (
-          <div className="h-full w-full bg-volt/50" />
+        {reduced || paused ? (
+          <div className="h-full w-full bg-volt/45" />
         ) : (
           <motion.div
             key={slideIndex}
