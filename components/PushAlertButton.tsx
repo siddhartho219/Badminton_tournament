@@ -164,6 +164,24 @@ export function PushAlertButton({ className = "" }: PushAlertButtonProps) {
       });
 
       setStatus("on");
+
+      try {
+        await activeReg.showNotification(
+          lang === "en" ? "Live Alerts Enabled!" : "লাইভ অ্যালার্ট চালু হয়েছে!",
+          {
+            body:
+              lang === "en"
+                ? "You'll get notified for match start, Hope Ball (13), Game Ball (14), and final scores."
+                : "ম্যাচ শুরু, হোপ বল (১৩), গেম বল (১৪) ও ফাইনাল স্কোরের আপডেট এখানেই পাবেন।",
+            icon: "/icon.svg",
+            badge: "/icon.svg",
+            tag: "sbt-welcome",
+            data: { url: "/" },
+          },
+        );
+      } catch {
+        /* ignore if OS suppresses the local confirmation notification */
+      }
     } catch {
       setHint(tr.push.hintError);
     } finally {
