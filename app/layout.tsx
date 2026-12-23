@@ -8,13 +8,31 @@ import { TOURNAMENT } from "@/lib/config";
 import { I18nProvider } from "@/lib/i18n";
 import { TournamentProvider } from "@/lib/store";
 
+const SITE_TITLE = `${TOURNAMENT.bn} ২০২৬`;
+const SITE_DESCRIPTION =
+  "সিদ্ধিরগঞ্জ ব্যাডমিন্টন টুর্নামেন্টের সূচি, লাইভ স্কোর, গ্রুপ টেবিল ও ইতিহাস।";
+
 export const metadata: Metadata = {
-  title: `${TOURNAMENT.bn} ২০২৬`,
-  description: "সিদ্ধিরগঞ্জ ব্যাডমিন্টন টুর্নামেন্টের সূচি, লাইভ স্কোর, গ্রুপ টেবিল ও ইতিহাস।",
+  metadataBase: new URL("https://badminton-tournament-siddhirganj.vercel.app"),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
     apple: "/icon.svg",
+  },
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: "/",
+    siteName: `${TOURNAMENT.en} 2026`,
+    type: "website",
+    locale: "bn_BD",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
   appleWebApp: {
     capable: true,
