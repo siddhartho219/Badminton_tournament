@@ -8,6 +8,7 @@ import { PushAlertButton } from "@/components/PushAlertButton";
 import { Reveal } from "@/components/Reveal";
 import { ShuttleHero } from "@/components/ShuttleHero";
 import { HeroMatchSkeleton } from "@/components/Skeleton";
+import { WinterMist } from "@/components/WinterMist";
 import { Card, Section } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/lib/store";
@@ -50,7 +51,9 @@ export default function Home() {
   const m = t.next;
 
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <>
+      <WinterMist />
+      <div className="relative z-[1] space-y-12 sm:space-y-16">
       <ShuttleHero>
         {error && (
           <Card variant="ember" padding="sm" className="mb-4 rounded-2xl text-sm">
@@ -144,6 +147,7 @@ export default function Home() {
           </div>
         </Section>
       )}
-    </div>
+      </div>
+    </>
   );
 }

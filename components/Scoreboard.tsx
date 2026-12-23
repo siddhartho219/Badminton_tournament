@@ -49,28 +49,33 @@ export function Scoreboard({
         const name = s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB);
         const isWinner = v.winner === s;
         const isServing = v.server === s;
+        const isDone = v.status === "done";
+        const isMutedSide = isDone && !isWinner;
         const flagged = v.callout?.sides.includes(s);
+        const tileTone = isWinner
+          ? "card-specular card-specular-live bg-volt-soft"
+          : flagged && v.callout?.kind === "gameBall"
+            ? "card-specular card-specular-ember bg-ember-soft"
+            : isServing && v.status === "live"
+              ? "card-specular card-specular-live bg-surface-2"
+              : v.status === "live"
+                ? "card-specular bg-surface-2"
+                : isMutedSide
+                  ? "card-specular card-specular-muted bg-surface/65"
+                  : "card-specular bg-surface";
         return (
           <div
             key={s}
-            className={`relative flex flex-col items-center rounded-2xl border px-3 pb-6 pt-5 text-center transition-colors ${
-              isWinner
-                ? "border-volt-line bg-volt-soft"
-                : flagged && v.callout?.kind === "gameBall"
-                  ? "border-ember-line bg-ember-soft"
-                  : isServing
-                    ? "border-line-strong bg-surface-2"
-                    : "border-line bg-surface-2"
-            }`}
+            className={`relative flex flex-col items-center overflow-hidden rounded-2xl border px-3 pb-6 pt-5 text-center transition-colors ${tileTone}`}
           >
             <p
               className={`min-h-[3.2rem] leading-snug ${
                 hero ? "text-lg font-extrabold sm:text-2xl" : "text-base font-semibold sm:text-lg"
-              }`}
+              } ${isMutedSide ? "text-muted" : ""}`}
             >
               {name}
             </p>
-            <p className={`num mt-1 ${numSize} ${isWinner ? "text-volt" : ""}`}>
+            <p className={`num mt-1 ${numSize} ${isWinner ? "text-volt" : isMutedSide ? "text-muted" : ""}`}>
               <Digits value={v.score[s]} />
             </p>
             <div className="mt-4 flex min-h-7 flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
