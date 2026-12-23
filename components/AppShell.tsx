@@ -6,19 +6,41 @@ import { Nav } from "@/components/Nav";
 import { useI18n } from "@/lib/i18n";
 
 /**
- * Switches between normal site chrome (skip link, Nav, constrained main, footer)
+ * Switches between normal site chrome (skip link, Nav, constrained main, footer),
+ * focused umpire mode on `/admin/match/[id]` (no floating mobile bottom nav),
  * and distraction-free full-screen mode on `/tv`.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { tr } = useI18n();
   const isTv = pathname === "/tv" || pathname.startsWith("/tv/");
+  const isUmpire = pathname.startsWith("/admin/match/");
 
   if (isTv) {
     return (
       <main id="main-content" className="min-h-screen w-full overflow-x-clip px-4 py-4 outline-none sm:px-8 sm:py-6">
         {children}
       </main>
+    );
+  }
+
+  if (isUmpire) {
+    return (
+      <>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-full focus:bg-volt focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-bg"
+        >
+          {tr.skipToMain}
+        </a>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto w-full max-w-3xl flex-1 px-3 pb-10 pt-3 outline-none sm:px-4 sm:pt-5"
+        >
+          {children}
+        </main>
+      </>
     );
   }
 

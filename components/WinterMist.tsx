@@ -122,6 +122,36 @@ function cornerDrop(localX: number, width: number, radius: number): number {
   return 0;
 }
 
+/**
+ * Volumetric floodlight intensity [0..1] for a flake inside the left/right
+ * angled December stadium cones emitted from the top corners.
+ */
+function beamIntensity(x: number, y: number, w: number, h: number): number {
+  const maxDist = Math.max(h * 0.85, 520);
+  const coneHalfAngle = 0.38;
+
+  const evalCone = (ox: number, axisX: number, axisY: number): number => {
+    const dx = x - ox;
+    const dy = Math.max(0, y);
+    const dist = Math.hypot(dx, dy);
+    if (dist < 1 || dist > maxDist) return 0;
+
+    const axisLen = Math.hypot(axisX, axisY) || 1;
+    const dot = clamp((dx * axisX + dy * axisY) / (dist * axisLen), -1, 1);
+    const angle = Math.acos(dot);
+    if (angle >= coneHalfAngle) return 0;
+
+    const angular = Math.pow(1 - angle / coneHalfAngle, 1.35);
+    const radial = 1 - Math.pow(dist / maxDist, 1.45) * 0.72;
+    return angular * radial;
+  };
+
+  // Match the inward-angled CSS conic beams from top-left and top-right corners
+  const left = evalCone(0, w * 0.46, h * 0.62);
+  const right = evalCone(w, -w * 0.46, h * 0.62);
+  return clamp(Math.max(left, right), 0, 1);
+}
+
 /** Seed a soft starter dusting so the top edge feels frosted right on arrival. */
 function seedHeightmap(buckets: number, cornerRadius: number): Float32Array {
   const arr = new Float32Array(buckets);
@@ -393,23 +423,37 @@ export function WinterMist() {
       height = nextH;
     };
 
-    const drawLayer = (layer: Layer, timeSec: number, withGlow: boolean) => {
-      ctx.shadowBlur = withGlow ? 4 : 0;
-      ctx.shadowColor = withGlow ? "rgba(255, 255, 255, 0.55)" : "transparent";
-
+    const drawLayer = (layer: Layer, timeSec: number, isNear: boolean) => {
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         if (f.layer !== layer) continue;
 
         const sway = Math.sin(timeSec * f.swayFreq + f.phase) * f.swayAmp;
         const drawX = f.x + sway;
+        const beam = beamIntensity(drawX, f.y, width, height);
 
-        ctx.globalAlpha = f.opacity;
-        ctx.fillStyle = f.color;
+        // Volumetric brightness: muted in dark corners, brighter with cool-volt halo inside cones
+        const alpha = clamp(f.opacity * (0.58 + beam * 0.66), 0.14, 0.96);
+        const litHalo = beam > 0.22 || isNear;
+
+        if (litHalo && beam > 0.18) {
+          ctx.shadowBlur = (isNear ? 4 : 1.5) + beam * (isNear ? 8 : 5.5);
+          ctx.shadowColor = "rgba(200, 255, 58, 0.50)";
+        } else if (isNear) {
+          ctx.shadowBlur = 4;
+          ctx.shadowColor = "rgba(255, 255, 255, 0.32)";
+        } else {
+          ctx.shadowBlur = 0;
+          ctx.shadowColor = "transparent";
+        }
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = beam > 0.45 ? "#f6ffdf" : f.color;
         ctx.beginPath();
         ctx.arc(drawX, f.y, f.radius, 0, Math.PI * 2);
         ctx.fill();
       }
+      ctx.shadowBlur = 0;
     };
 
     const drawSnowCap = (rect: DOMRect) => {

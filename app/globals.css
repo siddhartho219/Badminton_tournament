@@ -92,6 +92,16 @@ body {
   50% { opacity: 1; transform: scale(1.03); }
 }
 
+@keyframes floodlight-breathe-l {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+@keyframes floodlight-breathe-r {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
 @layer utilities {
   .surface-hairline {
     border: 1px solid var(--color-hairline);
@@ -184,6 +194,92 @@ body {
     will-change: opacity, transform;
   }
 
+  .floodlight-mask {
+    mask-image: linear-gradient(180deg, #000 0%, #000 54%, transparent 98%);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 54%, transparent 98%);
+  }
+
+  .floodlight-left {
+    background:
+      radial-gradient(240px 140px at 0% 0%, rgba(238, 243, 238, 0.16), transparent 72%),
+      conic-gradient(
+        from 114deg at 0% 0%,
+        rgba(200, 255, 58, 0.02) 0deg,
+        rgba(200, 255, 58, 0.14) 11deg,
+        rgba(238, 243, 238, 0.10) 19deg,
+        rgba(200, 255, 58, 0.08) 28deg,
+        transparent 44deg
+      );
+    filter: blur(26px);
+    animation: floodlight-breathe-l 9s ease-in-out infinite;
+    will-change: opacity;
+  }
+
+  .floodlight-right {
+    background:
+      radial-gradient(240px 140px at 100% 0%, rgba(238, 243, 238, 0.16), transparent 72%),
+      conic-gradient(
+        from 202deg at 100% 0%,
+        transparent 0deg,
+        rgba(200, 255, 58, 0.08) 14deg,
+        rgba(238, 243, 238, 0.10) 23deg,
+        rgba(200, 255, 58, 0.14) 32deg,
+        rgba(200, 255, 58, 0.02) 44deg
+      );
+    filter: blur(26px);
+    animation: floodlight-breathe-r 11s ease-in-out infinite;
+    will-change: opacity;
+  }
+
+  .floodlights-live .floodlight-left {
+    background:
+      radial-gradient(260px 150px at 0% 0%, rgba(238, 243, 238, 0.2), transparent 70%),
+      conic-gradient(
+        from 118deg at 0% 0%,
+        rgba(200, 255, 58, 0.03) 0deg,
+        rgba(200, 255, 58, 0.19) 10deg,
+        rgba(238, 243, 238, 0.13) 17deg,
+        rgba(200, 255, 58, 0.10) 25deg,
+        transparent 38deg
+      );
+    filter: blur(22px);
+  }
+
+  .floodlights-live .floodlight-right {
+    background:
+      radial-gradient(260px 150px at 100% 0%, rgba(238, 243, 238, 0.2), transparent 70%),
+      conic-gradient(
+        from 204deg at 100% 0%,
+        transparent 0deg,
+        rgba(200, 255, 58, 0.10) 12deg,
+        rgba(238, 243, 238, 0.13) 20deg,
+        rgba(200, 255, 58, 0.19) 28deg,
+        rgba(200, 255, 58, 0.03) 38deg
+      );
+    filter: blur(22px);
+  }
+
+  .card-rim::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    z-index: 2;
+    background:
+      radial-gradient(210px 96px at 0% 0%, rgba(200, 255, 58, 0.16), rgba(200, 255, 58, 0) 72%),
+      radial-gradient(210px 96px at 100% 0%, rgba(200, 255, 58, 0.16), rgba(200, 255, 58, 0) 72%);
+  }
+
+  .card-ground-glow {
+    background: radial-gradient(
+      62% 100% at 50% 0%,
+      rgba(200, 255, 58, 0.12) 0%,
+      rgba(21, 31, 25, 0.08) 46%,
+      rgba(7, 11, 9, 0) 78%
+    );
+  }
+
   .winter-mist {
     mask-image: radial-gradient(62% 72% at 50% 18%, #000 35%, transparent 96%);
     -webkit-mask-image: radial-gradient(62% 72% at 50% 18%, #000 35%, transparent 96%);
@@ -229,6 +325,8 @@ body {
   .landing-pulse { animation: none; opacity: 0; }
   .skeleton-shimmer::after { animation: none; display: none; }
   .hero-spotlight-live { animation: none; opacity: 0.9; transform: none; }
+  .floodlight-left,
+  .floodlight-right { animation: none; opacity: 0.88; }
   .winter-mist { display: none; }
   .winter-mote { animation: none; }
 }
