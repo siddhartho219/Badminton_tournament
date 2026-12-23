@@ -43,7 +43,13 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
         }`}
       />
 
-      <Card padding="none" className={`relative overflow-hidden ${cardTone}`}>
+      {/* Soft ambient ground glow beneath the hero match card */}
+      <div
+        aria-hidden
+        className="card-ground-glow pointer-events-none absolute inset-x-6 -bottom-7 -z-10 h-14 rounded-full blur-xl sm:inset-x-12"
+      />
+
+      <Card padding="none" className={`card-rim relative overflow-hidden ${cardTone}`}>
         {/* Day-accent top hairline */}
         <div aria-hidden className="h-[3px] w-full" style={{ background: accent }} />
 

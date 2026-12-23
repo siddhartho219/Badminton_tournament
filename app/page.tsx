@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
+import { HeroCourtLines } from "@/components/HeroCourtLines";
 import { HeroMatchCard } from "@/components/HeroMatchCard";
 import { MatchRow } from "@/components/MatchRow";
 import { PushAlertButton } from "@/components/PushAlertButton";
@@ -52,6 +53,16 @@ export default function Home() {
 
   return (
     <>
+      <div
+        aria-hidden="true"
+        className={`floodlight-mask pointer-events-none fixed inset-x-0 top-0 z-0 h-[760px] max-h-screen overflow-hidden ${
+          t.live ? "floodlights-live" : ""
+        }`}
+      >
+        <div className="floodlight-left absolute inset-0" />
+        <div className="floodlight-right absolute inset-0" />
+      </div>
+      <HeroCourtLines />
       <WinterMist />
       <div className="relative z-[1] space-y-12 sm:space-y-16">
       <ShuttleHero>

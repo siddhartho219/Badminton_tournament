@@ -18,7 +18,10 @@ export interface MatchView {
   loserTeam: Team | null;
   server: Side | null;
   callout: Callout;
+  effectiveDay: string;
   startsAt: number | null; // epoch ms, or null when date/time is TBD
+  isPostponed: boolean;
+  hasScheduleOverride: boolean;
   canScore: boolean;
 }
 
@@ -33,11 +36,28 @@ export interface Tournament {
   runnerUp: Team | null;
 }
 
-export function startsAtOf(def: MatchDef): number | null {
-  if (!def.day || def.day === TBD_DAY) return null;
-  const day = DAYS.find((d) => d.date === def.day);
+const TIME_OVERRIDE_RE = /^\d{2}:\d{2}$/;
+
+/** Effective match date: organizer override takes precedence over static seed date. */
+export function effectiveDayOf(def: MatchDef, state?: Pick<MatchState, "dateOverride">): string {
+  return state?.dateOverride ? state.dateOverride : def.day;
+}
+
+export function startsAtOf(
+  def: MatchDef,
+  state?: Pick<MatchState, "dateOverride" | "timeOverride">,
+): number | null {
+  const effectiveDay = effectiveDayOf(def, state);
+  if (!effectiveDay || effectiveDay === TBD_DAY) return null;
+
+  if (state?.timeOverride && TIME_OVERRIDE_RE.test(state.timeOverride)) {
+    const parsed = Date.parse(`${effectiveDay}T${state.timeOverride}:00${TZ_OFFSET}`);
+    return Number.isNaN(parsed) ? null : parsed;
+  }
+
+  const day = DAYS.find((d) => d.date === effectiveDay);
   if (!day) return null;
-  return Date.parse(`${def.day}T${day.start}:00${TZ_OFFSET}`) + (def.slot - 1) * (MATCH_MINUTES + MATCH_GAP_MINUTES) * 60_000;
+  return Date.parse(`${effectiveDay}T${day.start}:00${TZ_OFFSET}`) + (def.slot - 1) * (MATCH_MINUTES + MATCH_GAP_MINUTES) * 60_000;
 }
 
 function placeholderFor(src: SlotSource): string {
@@ -75,7 +95,10 @@ export function buildTournament(states: Record<string, MatchState | undefined>):
       loserTeam: winner ? (winner === "a" ? teamB : teamA) : null,
       server: status === "live" && !state.manual ? serverOf(state.firstServer, game.rallies) : null,
       callout: state.manual ? null : calloutOf({ ...game }),
-      startsAt: startsAtOf(def),
+      effectiveDay: effectiveDayOf(def, state),
+      startsAt: startsAtOf(def, state),
+      isPostponed: state.postponed === true,
+      hasScheduleOverride: Boolean(state.dateOverride || state.timeOverride || state.postponed),
       canScore,
     };
   };

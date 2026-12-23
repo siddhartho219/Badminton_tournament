@@ -1,6 +1,19 @@
+import { DAYS, TBD_DAY } from "./config";
 import type { MatchView } from "./tournament";
 
 export type FormResult = "W" | "L";
+
+export interface DayGroup {
+  date: string;
+  accent: string;
+  isCustomDay: boolean;
+  matches: MatchView[];
+}
+
+export interface GroupedSchedule {
+  days: DayGroup[];
+  tbd: MatchView[];
+}
 
 const DHAKA_OFFSET_MS = 6 * 3600_000;
 
@@ -11,6 +24,77 @@ export function todayDhaka(ms: number): string {
   const m = String(d.getUTCMonth() + 1).padStart(2, "0");
   const day = String(d.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+/** Epoch ms -> "HH:mm" (24h) in Asia/Dhaka time, suitable for <input type="time">. */
+export function formatTimeHHmmDhaka(ms: number): string {
+  const d = new Date(ms + DHAKA_OFFSET_MS);
+  const h = String(d.getUTCHours()).padStart(2, "0");
+  const m = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${h}:${m}`;
+}
+
+function compareMatchesChrono(a: MatchView, b: MatchView): number {
+  const ta = a.startsAt ?? Number.MAX_SAFE_INTEGER;
+  const tb = b.startsAt ?? Number.MAX_SAFE_INTEGER;
+  if (ta !== tb) return ta - tb;
+  if (a.def.slot !== b.def.slot) return a.def.slot - b.def.slot;
+  return a.def.no - b.def.no;
+}
+
+/**
+ * Group matches by effective date (`dateOverride ?? def.day`).
+ * Always keeps configured DAYS entries, automatically creates chronologically
+ * sorted sections for any custom override dates, and keeps undated matches in `tbd`.
+ */
+export function groupMatchesByDay(views: readonly MatchView[]): GroupedSchedule {
+  const byDate = new Map<string, MatchView[]>();
+  const tbd: MatchView[] = [];
+
+  for (const d of DAYS) {
+    byDate.set(d.date, []);
+  }
+
+  for (const v of views) {
+    if (!v.effectiveDay || v.effectiveDay === TBD_DAY) {
+      tbd.push(v);
+      continue;
+    }
+    const bucket = byDate.get(v.effectiveDay) ?? [];
+    bucket.push(v);
+    byDate.set(v.effectiveDay, bucket);
+  }
+
+  const days: DayGroup[] = [...byDate.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, matches]) => {
+      const cfg = DAYS.find((d) => d.date === date);
+      return {
+        date,
+        accent: cfg?.accent ?? "var(--color-volt)",
+        isCustomDay: !cfg,
+        matches: [...matches].sort(compareMatchesChrono),
+      };
+    });
+
+  return {
+    days,
+    tbd: [...tbd].sort((a, b) => a.def.no - b.def.no),
+  };
+}
+
+/** Find the next scheduled match after `current` on the same effective day. */
+export function nextMatchOnDay(current: MatchView, views: readonly MatchView[]): MatchView | null {
+  if (!current.effectiveDay || current.effectiveDay === TBD_DAY) return null;
+  const grouped = groupMatchesByDay(views);
+  const day = grouped.days.find((d) => d.date === current.effectiveDay);
+  if (!day) return null;
+  const idx = day.matches.findIndex((m) => m.def.id === current.def.id);
+  if (idx === -1) return null;
+  for (let i = idx + 1; i < day.matches.length; i++) {
+    if (day.matches[i].status === "scheduled") return day.matches[i];
+  }
+  return null;
 }
 
 /**

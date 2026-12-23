@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { activeDayOnScroll, pickScrollTargetMatchId, teamForm, todayDhaka } from "./schedule-helpers";
+import { timeEn } from "./i18n";
+import {
+  activeDayOnScroll,
+  formatTimeHHmmDhaka,
+  groupMatchesByDay,
+  nextMatchOnDay,
+  pickScrollTargetMatchId,
+  teamForm,
+  todayDhaka,
+} from "./schedule-helpers";
 import { buildTournament } from "./tournament";
 import { emptyState, type MatchState } from "./types";
 
@@ -92,5 +101,53 @@ describe("activeDayOnScroll", () => {
     expect(activeDayOnScroll(days, 520, 180)).toBe("2026-12-25");
     expect(activeDayOnScroll(days, 1050, 180)).toBe("2026-12-26");
     expect(activeDayOnScroll(days, 2000, 180)).toBe("2026-12-27");
+  });
+});
+
+describe("groupMatchesByDay and reschedule overrides", () => {
+  it("groups matches dynamically, adds new dates chronologically, and keeps undated knockouts in tbd", () => {
+    const t = buildTournament({
+      // Postpone M02 from Dec 23 to Dec 24 (new date between Dec 23 and Dec 25)
+      M02: { ...emptyState(), dateOverride: "2026-12-24", timeOverride: "21:30", postponed: true },
+      // Schedule knockout M13 on Dec 28 (new date after Dec 27)
+      M13: { ...emptyState(), dateOverride: "2026-12-28", timeOverride: "20:45" },
+    });
+
+    const grouped = groupMatchesByDay(t.views);
+    expect(grouped.days.map((d) => d.date)).toEqual([
+      "2026-12-23",
+      "2026-12-24",
+      "2026-12-25",
+      "2026-12-26",
+      "2026-12-27",
+      "2026-12-28",
+    ]);
+
+    const dec23 = grouped.days.find((d) => d.date === "2026-12-23")!;
+    expect(dec23.matches.map((m) => m.def.id)).toEqual(["M01", "M03"]);
+    expect(dec23.isCustomDay).toBe(false);
+
+    const dec24 = grouped.days.find((d) => d.date === "2026-12-24")!;
+    expect(dec24.isCustomDay).toBe(true);
+    expect(dec24.matches.map((m) => m.def.id)).toEqual(["M02"]);
+    expect(dec24.matches[0].isPostponed).toBe(true);
+    expect(timeEn(dec24.matches[0].startsAt!)).toBe("9:30 PM");
+
+    const dec28 = grouped.days.find((d) => d.date === "2026-12-28")!;
+    expect(dec28.isCustomDay).toBe(true);
+    expect(dec28.matches.map((m) => m.def.id)).toEqual(["M13"]);
+    expect(timeEn(dec28.matches[0].startsAt!)).toBe("8:45 PM");
+
+    expect(grouped.tbd.map((m) => m.def.id)).toEqual(["M14", "M15"]);
+  });
+
+  it("finds the next scheduled match on the same effective day and formats HH:mm Dhaka time", () => {
+    const t = buildTournament({
+      M02: makeWin("a"), // already done, should be skipped when looking after M01
+    });
+    const next = nextMatchOnDay(t.byId["M01"], t.views);
+    expect(next?.def.id).toBe("M03");
+    expect(formatTimeHHmmDhaka(t.byId["M01"].startsAt!)).toBe("21:00");
+    expect(nextMatchOnDay(t.byId["M03"], t.views)).toBeNull();
   });
 });

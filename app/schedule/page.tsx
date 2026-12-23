@@ -1,13 +1,12 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MatchRow } from "@/components/MatchRow";
 import { Reveal } from "@/components/Reveal";
 import { Badge, Card, PageHeader, Section } from "@/components/ui";
-import { DAYS } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
-import { activeDayOnScroll, pickScrollTargetMatchId, todayDhaka } from "@/lib/schedule-helpers";
+import { activeDayOnScroll, groupMatchesByDay, pickScrollTargetMatchId, todayDhaka } from "@/lib/schedule-helpers";
 import { useTournament } from "@/lib/store";
 import { useNow } from "@/lib/useNow";
 
@@ -17,7 +16,13 @@ export default function SchedulePage() {
   const now = useNow();
   const reduced = useReducedMotion();
 
-  const [activeDay, setActiveDay] = useState<string>(DAYS[0].date);
+  const grouped = useMemo(() => groupMatchesByDay(t.views), [t.views]);
+  const visibleDays = useMemo(
+    () => grouped.days.filter((g) => g.matches.length > 0),
+    [grouped.days],
+  );
+
+  const [activeDay, setActiveDay] = useState<string>(visibleDays[0]?.date ?? "");
   const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const autoScrolledRef = useRef(false);
 
@@ -26,14 +31,14 @@ export default function SchedulePage() {
 
   // Scroll-spy: update active day tab based on section positions relative to viewport.
   const updateActiveDay = useCallback(() => {
-    const offsets = DAYS.map((d) => {
-      const el = sectionRefs.current[d.date];
+    const offsets = visibleDays.map((g) => {
+      const el = sectionRefs.current[g.date];
       const top = el ? el.getBoundingClientRect().top + window.scrollY : 0;
-      return { date: d.date, top };
+      return { date: g.date, top };
     });
     const next = activeDayOnScroll(offsets, window.scrollY, 200);
     if (next) setActiveDay(next);
-  }, []);
+  }, [visibleDays]);
 
   useEffect(() => {
     if (!ready) return;
@@ -87,30 +92,30 @@ export default function SchedulePage() {
             aria-label={tr.schedule.dayNavLabel}
             className="sticky top-[57px] z-20 -mx-4 border-b border-line bg-bg/92 px-4 py-2 backdrop-blur-md md:top-[61px]"
           >
-            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:gap-2">
-              {DAYS.map((d) => {
-                const isActive = activeDay === d.date;
-                const isToday = today === d.date;
+            <div className="flex gap-1.5 overflow-x-auto pb-0.5 sm:gap-2">
+              {visibleDays.map((g) => {
+                const isActive = activeDay === g.date;
+                const isToday = today === g.date;
                 return (
                   <button
-                    key={d.date}
+                    key={g.date}
                     type="button"
-                    onClick={() => jumpToDay(d.date)}
+                    onClick={() => jumpToDay(g.date)}
                     aria-pressed={isActive}
-                    data-day-tab={d.date}
+                    data-day-tab={g.date}
                     data-active={isActive ? "true" : "false"}
-                    className={`relative flex min-h-[44px] cursor-pointer flex-col items-center justify-center rounded-2xl border px-1 py-1.5 text-center transition sm:flex-row sm:gap-2 sm:px-4 ${
+                    className={`relative flex min-h-[44px] flex-1 shrink-0 cursor-pointer flex-col items-center justify-center rounded-2xl border px-2 py-1.5 text-center transition sm:flex-initial sm:flex-row sm:gap-2 sm:px-4 ${
                       isActive
                         ? "border-line-strong bg-surface-2 text-fg"
                         : "border-line bg-surface/70 text-muted hover:border-line-strong hover:text-fg"
                     } ${isToday ? "ring-1 ring-volt/60" : ""}`}
                   >
                     <span className="flex items-center gap-1 text-[11px] font-bold leading-[1.2] sm:gap-1.5 sm:text-sm">
-                      <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: d.accent }} />
-                      <span className="whitespace-nowrap">{dayName(d.date)}</span>
+                      <span aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: g.accent }} />
+                      <span className="whitespace-nowrap">{dayName(g.date)}</span>
                     </span>
                     {isToday && (
-                      <Badge variant="day" accent={d.accent} className="mt-0.5 px-1.5 py-0 text-[10px] sm:mt-0">
+                      <Badge variant="day" accent={g.accent} className="mt-0.5 px-1.5 py-0 text-[10px] sm:mt-0">
                         {tr.schedule.today}
                       </Badge>
                     )}
@@ -118,7 +123,7 @@ export default function SchedulePage() {
                       <span
                         aria-hidden
                         className="absolute inset-x-3 bottom-0 h-0.5 rounded-full"
-                        style={{ background: d.accent }}
+                        style={{ background: g.accent }}
                       />
                     )}
                   </button>
@@ -128,28 +133,28 @@ export default function SchedulePage() {
           </nav>
 
           <div className="space-y-12">
-            {DAYS.map((d) => {
-              const matches = t.views.filter((v) => v.def.day === d.date);
+            {visibleDays.map((g) => {
+              const matches = g.matches;
               const done = matches.filter((v) => v.status === "done").length;
-              const isToday = today === d.date;
+              const isToday = today === g.date;
               return (
                 <div
-                  key={d.date}
-                  id={`day-${d.date}`}
+                  key={g.date}
+                  id={`day-${g.date}`}
                   ref={(el) => {
-                    sectionRefs.current[d.date] = el;
+                    sectionRefs.current[g.date] = el;
                   }}
                   className="scroll-mt-36"
                 >
                   <Section
-                    accent={d.accent}
+                    accent={g.accent}
                     rule
                     title={
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <span>{dayName(d.date, true)}</span>
-                        <span className="text-base font-normal text-muted">{formatDate(d.date)}</span>
+                        <span>{dayName(g.date, true)}</span>
+                        <span className="text-base font-normal text-muted">{formatDate(g.date)}</span>
                         {isToday && (
-                          <Badge variant="day" accent={d.accent}>
+                          <Badge variant="day" accent={g.accent}>
                             {tr.schedule.today}
                           </Badge>
                         )}
@@ -182,9 +187,9 @@ export default function SchedulePage() {
               );
             })}
 
-            {/* Separate Knockout Stage card (M13–M15, Date TBD) */}
+            {/* Separate Knockout / TBD Stage card (matches with no assigned date) */}
             {(() => {
-              const koMatches = t.views.filter((v) => v.def.stage !== "group");
+              const koMatches = grouped.tbd;
               const koDone = koMatches.filter((v) => v.status === "done").length;
               if (koMatches.length === 0) return null;
               return (

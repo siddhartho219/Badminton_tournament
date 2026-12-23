@@ -10,6 +10,9 @@ import { emptyState, type MatchState } from "./types";
 
 const LOCAL_KEY = `ramkanai:${SEASON}`;
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_RE = /^\d{2}:\d{2}$/;
+
 function normalize(d: Record<string, unknown>): MatchState {
   const m = d.manual as { a?: unknown; b?: unknown } | null | undefined;
   return {
@@ -20,6 +23,9 @@ function normalize(d: Record<string, unknown>): MatchState {
     manual: m && typeof m.a === "number" && typeof m.b === "number" ? { a: m.a, b: m.b } : null,
     teamA: typeof d.teamA === "string" ? d.teamA : null,
     teamB: typeof d.teamB === "string" ? d.teamB : null,
+    dateOverride: typeof d.dateOverride === "string" && DATE_RE.test(d.dateOverride) ? d.dateOverride : null,
+    timeOverride: typeof d.timeOverride === "string" && TIME_RE.test(d.timeOverride) ? d.timeOverride : null,
+    postponed: d.postponed === true,
   };
 }
 
@@ -88,12 +94,18 @@ export function TournamentProvider({ children }: { children: ReactNode }) {
   }, [states, ready]);
 
   const save = useCallback(async (matchId: string, next: MatchState) => {
+    const clean: MatchState = {
+      ...next,
+      dateOverride: next.dateOverride ?? null,
+      timeOverride: next.timeOverride ?? null,
+      postponed: next.postponed === true,
+    };
     if (!isFirebaseConfigured) {
-      setStates((prev) => ({ ...prev, [matchId]: next }));
+      setStates((prev) => ({ ...prev, [matchId]: clean }));
       return;
     }
     const fb = getFirebase()!;
-    await setDoc(doc(fb.db, "seasons", SEASON, "matches", matchId), { ...next, updatedAt: serverTimestamp() });
+    await setDoc(doc(fb.db, "seasons", SEASON, "matches", matchId), { ...clean, updatedAt: serverTimestamp() });
   }, []);
 
   const resetLocal = useCallback(() => setStates({}), []);
