@@ -10,6 +10,8 @@ type PushStatus = "idle" | "checking" | "on" | "denied" | "ios-hint" | "unsuppor
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
+const HINT_SEEN_KEY = "alerts_hint_seen";
+
 function isIosNonStandalone(): boolean {
   if (typeof navigator === "undefined" || typeof window === "undefined") return false;
   const ua = navigator.userAgent || "";
@@ -41,17 +43,19 @@ function BellIcon({ active }: { active: boolean }) {
 
 export interface PushAlertButtonProps {
   className?: string;
+  variant?: "full" | "icon";
 }
 
 /**
- * Compact opt-in toggle for browser Web Push live match alerts.
- * Gracefully handles denied permissions, iOS Add-to-Home-Screen, and missing VAPID config.
+ * Opt-in toggle for browser Web Push live match alerts.
+ * Supports full hero pill ("full") and compact navbar bell trigger ("icon").
  */
-export function PushAlertButton({ className = "" }: PushAlertButtonProps) {
+export function PushAlertButton({ className = "", variant = "full" }: PushAlertButtonProps) {
   const { tr, lang } = useI18n();
   const [status, setStatus] = useState<PushStatus>("checking");
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  const [showCoachmark, setShowCoachmark] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,9 +91,66 @@ export function PushAlertButton({ className = "" }: PushAlertButtonProps) {
     };
   }, []);
 
+  // Auto-dismiss transient feedback hints in compact icon mode.
+  useEffect(() => {
+    if (variant !== "icon" || !hint) return;
+    const timer = setTimeout(() => setHint(null), 4000);
+    return () => clearTimeout(timer);
+  }, [variant, hint]);
+
+  // One-time mobile coachmark under the navbar bell when alerts are not yet enabled.
+  useEffect(() => {
+    if (variant !== "icon") return;
+    if (status !== "idle" && status !== "ios-hint") return;
+
+    let seen = false;
+    try {
+      seen = localStorage.getItem(HINT_SEEN_KEY) === "1";
+    } catch {
+      seen = false;
+    }
+    if (seen) return;
+
+    let cancelled = false;
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setShowCoachmark(true);
+      hideTimer = setTimeout(() => {
+        if (cancelled) return;
+        setShowCoachmark(false);
+        try {
+          localStorage.setItem(HINT_SEEN_KEY, "1");
+        } catch {
+          /* ignore blocked storage */
+        }
+      }, 6000);
+    });
+
+    return () => {
+      cancelled = true;
+      if (hideTimer) clearTimeout(hideTimer);
+    };
+  }, [variant, status]);
+
+  const dismissCoachmark = useCallback(() => {
+    setShowCoachmark(false);
+    try {
+      localStorage.setItem(HINT_SEEN_KEY, "1");
+    } catch {
+      /* ignore blocked storage */
+    }
+  }, []);
+
   const handleToggle = useCallback(async () => {
     if (busy) return;
+    if (variant === "icon") dismissCoachmark();
     setHint(null);
+
+    if (status === "ios-hint") {
+      setHint(tr.push.hintIos);
+      return;
+    }
 
     if (status === "on") {
       setBusy(true);
@@ -187,9 +248,83 @@ export function PushAlertButton({ className = "" }: PushAlertButtonProps) {
     } finally {
       setBusy(false);
     }
-  }, [busy, lang, status, tr.push.hintDenied, tr.push.hintError, tr.push.hintUnconfigured]);
+  }, [busy, dismissCoachmark, lang, status, tr.push.hintDenied, tr.push.hintError, tr.push.hintIos, tr.push.hintUnconfigured, variant]);
 
   if (status === "unsupported") return null;
+
+  const isOn = status === "on";
+  const isDenied = status === "denied";
+  const label = busy
+    ? tr.push.busy
+    : isOn
+      ? tr.push.enabled
+      : isDenied
+        ? tr.push.hintDenied
+        : tr.push.enable;
+
+  if (variant === "icon") {
+    const showDot = status === "idle" || status === "ios-hint";
+    const showTooltip = !isOn && !isDenied && !hint && status !== "checking";
+    const coachmarkText = lang === "en" ? "Live alerts" : "লাইভ অ্যালার্ট";
+    return (
+      <div className={`group relative inline-flex shrink-0 items-center ${className}`}>
+        <button
+          type="button"
+          onClick={handleToggle}
+          disabled={busy || isDenied || status === "checking"}
+          aria-pressed={isOn}
+          aria-label={label}
+          data-push-nav-btn="true"
+          className={`relative inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border transition active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-60 ${
+            isOn
+              ? "border-volt/40 bg-volt/15 text-volt hover:bg-volt/25"
+              : "border-line-strong bg-surface-2/90 text-fg/85 hover:border-volt/55 hover:text-volt"
+          }`}
+        >
+          <BellIcon active={isOn} />
+          {showDot && (
+            <span
+              aria-hidden="true"
+              className="absolute right-1.5 top-1.5 size-2 rounded-full bg-volt ring-2 ring-bg"
+            />
+          )}
+        </button>
+
+        {/* Mobile one-time non-blocking coachmark pill (< 640px) */}
+        {showCoachmark && showTooltip && (
+          <div
+            aria-hidden="true"
+            data-push-coachmark="true"
+            className="pointer-events-none absolute left-1/2 top-full z-40 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full border border-volt/40 bg-surface-2/95 px-2.5 py-1 text-[11px] font-semibold leading-[1.3] text-volt shadow-lg backdrop-blur-md sm:hidden"
+          >
+            <span className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rotate-45 border-l border-t border-volt/40 bg-surface-2" />
+            {coachmarkText}
+          </div>
+        )}
+
+        {/* Desktop styled hover/focus tooltip (>= 640px) */}
+        {showTooltip && (
+          <div
+            aria-hidden="true"
+            data-push-tooltip="true"
+            className="pointer-events-none absolute right-0 top-full z-40 mt-2 hidden whitespace-nowrap rounded-xl border border-line-strong bg-surface-2/95 px-2.5 py-1.5 text-xs font-semibold leading-[1.3] text-fg opacity-0 shadow-lg backdrop-blur-md transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 sm:block"
+          >
+            <span className="absolute -top-1 right-3.5 size-2 rotate-45 border-l border-t border-line-strong bg-surface-2" />
+            {tr.push.enable}
+          </div>
+        )}
+
+        {hint && (
+          <p
+            role="status"
+            className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-line-strong bg-surface-2/95 px-3 py-2 text-center text-xs leading-[1.5] text-fg shadow-xl backdrop-blur-md"
+          >
+            {hint}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   if (status === "ios-hint") {
     return (
@@ -201,13 +336,7 @@ export function PushAlertButton({ className = "" }: PushAlertButtonProps) {
     );
   }
 
-  const isOn = status === "on";
-  const isDenied = status === "denied";
-  const label = busy
-    ? tr.push.busy
-    : isOn
-      ? tr.push.enabled
-      : tr.push.enable;
+  const showPulseDot = status === "idle";
 
   return (
     <div className={`flex flex-col items-center gap-1.5 ${className}`}>
@@ -216,14 +345,21 @@ export function PushAlertButton({ className = "" }: PushAlertButtonProps) {
         onClick={handleToggle}
         disabled={busy || isDenied || status === "checking"}
         aria-pressed={isOn}
+        data-push-hero-btn="true"
         className={`inline-flex min-h-[44px] max-w-full cursor-pointer items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold leading-[1.4] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 ${
           isOn
-            ? "border-volt-line bg-volt-soft text-volt hover:bg-volt/20"
-            : "border-line-strong bg-surface/90 text-fg hover:border-volt-line hover:bg-surface-2"
+            ? "border-volt/30 bg-surface/80 text-volt/90 hover:bg-volt/10"
+            : "border-volt/55 bg-volt/12 text-volt shadow-[0_0_24px_rgba(200,255,58,0.18)] hover:bg-volt/20"
         }`}
       >
+        {showPulseDot && (
+          <span
+            aria-hidden="true"
+            className="pulse inline-block size-2 shrink-0 rounded-full bg-volt"
+          />
+        )}
         <BellIcon active={isOn} />
-        <span>{label}</span>
+        <span>{busy ? tr.push.busy : isOn ? tr.push.enabled : tr.push.enable}</span>
       </button>
 
       {(isDenied || hint) && (

@@ -3,6 +3,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { PushAlertButton } from "@/components/PushAlertButton";
 import { NAV_SPRING } from "@/components/Skeleton";
 import { Badge } from "@/components/ui";
 import { useI18n, type Lang } from "@/lib/i18n";
@@ -164,6 +165,7 @@ export function Nav() {
                 </Badge>
               </Link>
             )}
+            <PushAlertButton variant="icon" />
             <LangToggle reduced={reduced} />
           </div>
         </div>
