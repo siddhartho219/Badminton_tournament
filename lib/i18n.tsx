@@ -142,6 +142,16 @@ const DICT = {
     footer: {
       brand: TOURNAMENT.shortBn,
     },
+    push: {
+      enable: "লাইভ অ্যালার্ট চালু করুন",
+      enabled: "অ্যালার্ট চালু আছে",
+      busy: "অপেক্ষা করুন…",
+      hintDenied: "ব্রাউজার সেটিংস থেকে নোটিফিকেশন অনুমতি দিন।",
+      hintIos: "iPhone-এ অ্যালার্ট পেতে Share → Add to Home Screen করুন।",
+      hintUnconfigured: "পুশ অ্যালার্ট এখনো চালু করা হয়নি।",
+      hintError: "অ্যালার্ট চালু করা যায়নি। আবার চেষ্টা করুন।",
+      subLabel: "ম্যাচ শুরু, হোপ বল (১৩), গেম বল (১৪) ও ফাইনাল স্কোর।",
+    },
   },
   en: {
     skipToMain: "Skip to main content",
@@ -268,6 +278,16 @@ const DICT = {
     },
     footer: {
       brand: TOURNAMENT.shortEn,
+    },
+    push: {
+      enable: "Enable Live Alerts",
+      enabled: "Alerts On",
+      busy: "Please wait…",
+      hintDenied: "Notifications are blocked. Allow them in browser settings.",
+      hintIos: "On iPhone, tap Share → Add to Home Screen for alerts.",
+      hintUnconfigured: "Live alerts are not configured yet.",
+      hintError: "Could not enable alerts. Please try again.",
+      subLabel: "Match start, hope ball (13), game ball (14), and final.",
     },
   },
 } as const;

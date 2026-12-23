@@ -2,18 +2,84 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: /seasons/{season}/matches/{matchId}
+    // Document ID: matchId (e.g. tournament match key)
+    // Fields:
+    //   - events: string (required, matches '^[ab]*$', size < 200) - rally log
+    //   - firstServer: string (required, 'a' or 'b') - starting server
+    //   - updatedAt: timestamp (optional, set via serverTimestamp() in app)
+    //
+    // Collection: /pushSubscribers/{subId}
+    // Document ID: auto-generated ID via addDoc()
+    // Fields (strict schema, immutable after create):
+    //   - endpoint: string (required, 16..1024 chars, starts with https://)
+    //   - keys: map (required, only keys ['p256dh', 'auth'])
+    //       - p256dh: string (required, 16..256 chars)
+    //       - auth: string (required, 8..128 chars)
+    //   - lang: string (required, 'bn' or 'en')
+    //   - createdAt: timestamp (required, must equal request.time)
+    //
+    // ===============================================================
+
+    // Helper: trusted organizer check via verified Google auth token email.
+    function isOrganizer() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        // TODO: replace with the organizer's real Google email(s), lowercase
+        && request.auth.token.email in ['organizer@example.com'];
+    }
+
+    // Validator: existing match shape checks.
+    function isValidMatch(data) {
+      return data.events is string
+        && data.events.matches('^[ab]*$')
+        && data.events.size() < 200
+        && data.firstServer in ['a', 'b'];
+    }
+
+    // Validator: strict Web Push subscription document shape.
+    function isValidPushSubscriber(data) {
+      return data.keys().hasAll(['endpoint', 'keys', 'lang', 'createdAt'])
+        && data.keys().hasOnly(['endpoint', 'keys', 'lang', 'createdAt'])
+        && data.endpoint is string
+        && data.endpoint.size() >= 16
+        && data.endpoint.size() <= 1024
+        && data.endpoint.matches('^https://.+')
+        && data.keys is map
+        && data.keys.keys().hasAll(['p256dh', 'auth'])
+        && data.keys.keys().hasOnly(['p256dh', 'auth'])
+        && data.keys.p256dh is string
+        && data.keys.p256dh.size() >= 16
+        && data.keys.p256dh.size() <= 256
+        && data.keys.auth is string
+        && data.keys.auth.size() >= 8
+        && data.keys.auth.size() <= 128
+        && data.lang in ['bn', 'en']
+        && data.createdAt == request.time;
+    }
+
     // Everyone can read the tournament. Only the organizer(s) can write.
     match /seasons/{season}/matches/{matchId} {
       allow read: if true;
-      allow write: if request.auth != null
-        && request.auth.token.email_verified == true
-        // TODO: replace with the organizer's real Google email(s), lowercase
-        && request.auth.token.email in ['organizer@example.com']
+      allow write: if isOrganizer()
         // basic shape checks so a typo can't corrupt a match
-        && request.resource.data.events is string
-        && request.resource.data.events.matches('^[ab]*$')
-        && request.resource.data.events.size() < 200
-        && request.resource.data.firstServer in ['a', 'b'];
+        && isValidMatch(request.resource.data);
+    }
+
+    // Public Web Push opt-in (create-only); only organizers can read or delete.
+    match /pushSubscribers/{subId} {
+      allow read, delete: if isOrganizer();
+      allow update: if false;
+      allow create: if isValidPushSubscriber(request.resource.data);
+    }
+
+    // Default deny for everything else.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

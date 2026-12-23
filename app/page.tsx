@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { HeroMatchCard } from "@/components/HeroMatchCard";
 import { MatchRow } from "@/components/MatchRow";
+import { PushAlertButton } from "@/components/PushAlertButton";
 import { Reveal } from "@/components/Reveal";
 import { ShuttleHero } from "@/components/ShuttleHero";
 import { HeroMatchSkeleton } from "@/components/Skeleton";
@@ -100,6 +101,10 @@ export default function Home() {
             )
           )}
         </AnimatePresence>
+
+        <div className="mt-4">
+          <PushAlertButton />
+        </div>
       </ShuttleHero>
 
       <Reveal>
