@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui";
+import { useI18n } from "@/lib/i18n";
 
 export interface GuardedResetProps {
   label: string;
@@ -19,13 +20,14 @@ export interface GuardedResetProps {
  */
 export function GuardedReset({
   label,
-  confirmLabel = "নিশ্চিত রিসেট",
-  cancelLabel = "বাতিল",
+  confirmLabel,
+  cancelLabel,
   onConfirm,
   size = "sm",
   disabled = false,
   className = "",
 }: GuardedResetProps) {
+  const { tr } = useI18n();
   const [armed, setArmed] = useState(false);
 
   useEffect(() => {
@@ -63,10 +65,10 @@ export function GuardedReset({
           onConfirm();
         }}
       >
-        {confirmLabel}
+        {confirmLabel ?? tr.admin.confirmReset}
       </Button>
       <Button variant="outline" size={size} onClick={() => setArmed(false)}>
-        {cancelLabel}
+        {cancelLabel ?? tr.admin.cancel}
       </Button>
     </div>
   );

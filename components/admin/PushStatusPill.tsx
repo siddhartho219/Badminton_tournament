@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n";
 import type { PushMilestone } from "@/lib/push";
 
 export type PushAlertState =
@@ -8,18 +9,6 @@ export type PushAlertState =
   | { status: "sent"; milestone: PushMilestone }
   | { status: "error"; milestone: PushMilestone };
 
-/**
- * Distinct concise Bengali labels for push milestones.
- * Deliberately avoids duplicating exact scoreboard callout words ("গেম বল" / "হোপ বল")
- * so accessibility queries and E2E strict-mode text checks stay unambiguous.
- */
-const MILESTONE_LABEL: Record<PushMilestone, string> = {
-  start: "ম্যাচ শুরু",
-  hope: "১৩ পয়েন্ট",
-  gameBall: "১৪ পয়েন্ট",
-  final: "ম্যাচ শেষ",
-};
-
 export interface PushStatusPillProps {
   state: PushAlertState;
   configured: boolean;
@@ -27,11 +16,13 @@ export interface PushStatusPillProps {
 
 /** Non-blocking indicator showing the latest Web Push milestone delivery status. */
 export function PushStatusPill({ state, configured }: PushStatusPillProps) {
+  const { tr } = useI18n();
+
   if (!configured) {
     return (
       <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted">
         <span aria-hidden className="inline-block size-1.5 rounded-full bg-muted/70" />
-        পুশ বন্ধ (লোকাল)
+        {tr.admin.pushLocalOff}
       </span>
     );
   }
@@ -40,12 +31,18 @@ export function PushStatusPill({ state, configured }: PushStatusPillProps) {
     return (
       <span className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted">
         <span aria-hidden className="inline-block size-1.5 rounded-full bg-volt/70" />
-        পুশ অ্যালার্ট প্রস্তুত
+        {tr.admin.pushReady}
       </span>
     );
   }
 
-  const label = MILESTONE_LABEL[state.milestone];
+  const labelMap: Record<PushMilestone, string> = {
+    start: tr.admin.pushMilestoneStart,
+    hope: tr.admin.pushMilestoneHope,
+    gameBall: tr.admin.pushMilestoneGameBall,
+    final: tr.admin.pushMilestoneFinal,
+  };
+  const label = labelMap[state.milestone];
 
   if (state.status === "sending") {
     return (
@@ -54,7 +51,7 @@ export function PushStatusPill({ state, configured }: PushStatusPillProps) {
         className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-line-strong bg-surface-2 px-3 py-1 text-xs font-semibold text-fg"
       >
         <span aria-hidden className="inline-block size-1.5 rounded-full bg-fg/80" />
-        পুশ যাচ্ছে: {label}…
+        {tr.admin.pushSending(label)}
       </span>
     );
   }
@@ -66,7 +63,7 @@ export function PushStatusPill({ state, configured }: PushStatusPillProps) {
         className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-volt-line/60 bg-volt-soft px-3 py-1 text-xs font-semibold text-volt"
       >
         <span aria-hidden className="inline-block size-1.5 rounded-full bg-volt" />
-        পুশ গেছে: {label}
+        {tr.admin.pushSent(label)}
       </span>
     );
   }
@@ -77,7 +74,7 @@ export function PushStatusPill({ state, configured }: PushStatusPillProps) {
       className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-ember-line bg-ember-soft px-3 py-1 text-xs font-semibold text-ember"
     >
       <span aria-hidden className="inline-block size-1.5 rounded-full bg-ember" />
-      পুশ যায়নি: {label}
+      {tr.admin.pushError(label)}
     </span>
   );
 }

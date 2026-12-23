@@ -2,18 +2,20 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { AdminHeader } from "@/components/admin/AdminHeader";
 import { Nav } from "@/components/Nav";
 import { useI18n } from "@/lib/i18n";
 
 /**
  * Switches between normal site chrome (skip link, Nav, constrained main, footer),
- * focused umpire mode on `/admin/match/[id]` (no floating mobile bottom nav),
+ * focused admin chrome (AdminHeader only — no public nav links or bottom tab bar),
  * and distraction-free full-screen mode on `/tv`.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { tr } = useI18n();
   const isTv = pathname === "/tv" || pathname.startsWith("/tv/");
+  const isAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
   const isUmpire = pathname.startsWith("/admin/match/");
 
   if (isTv) {
@@ -24,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   }
 
-  if (isUmpire) {
+  if (isAdmin) {
     return (
       <>
         <a
@@ -33,10 +35,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           {tr.skipToMain}
         </a>
+        <AdminHeader />
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto w-full max-w-3xl flex-1 px-3 pb-10 pt-3 outline-none sm:px-4 sm:pt-5"
+          className={`mx-auto w-full flex-1 outline-none ${
+            isUmpire
+              ? "max-w-3xl px-3 pb-10 pt-3 sm:px-4 sm:pt-5"
+              : "max-w-5xl px-4 pb-12 pt-5 md:pb-16 md:pt-7"
+          }`}
         >
           {children}
         </main>

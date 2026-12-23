@@ -42,6 +42,12 @@ export interface MatchState {
   /** Organizer override for knockout slots (e.g. after a play-off). */
   teamA: string | null;
   teamB: string | null;
+  /** Optional organizer schedule date override (YYYY-MM-DD). */
+  dateOverride?: string | null;
+  /** Optional organizer schedule time override (HH:mm in Asia/Dhaka 24h). */
+  timeOverride?: string | null;
+  /** True when organizer marks a scheduled match as postponed. */
+  postponed?: boolean;
 }
 
 export const emptyState = (): MatchState => ({
@@ -51,4 +57,7 @@ export const emptyState = (): MatchState => ({
   manual: null,
   teamA: null,
   teamB: null,
+  dateOverride: null,
+  timeOverride: null,
+  postponed: false,
 });

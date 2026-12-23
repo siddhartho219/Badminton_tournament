@@ -16,7 +16,7 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
       : v.def.stage === "sf"
         ? tr.hero.sf
         : tr.hero.final;
-  const day = dayInfo(v.def.day);
+  const day = dayInfo(v.effectiveDay);
 
   return (
     <Link
@@ -37,6 +37,11 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
       <div className="min-w-0">
         <div className="mb-1 flex flex-wrap items-center gap-2">
           <Badge variant={v.def.stage === "group" ? "group" : "neutral"}>{tag}</Badge>
+          {v.isPostponed && (
+            <Badge variant="status" status="tie">
+              {tr.status.postponed}
+            </Badge>
+          )}
         </div>
         {/* Stack cleanly on mobile so "বনাম" / "vs" is never orphaned on its own line */}
         <div className="text-[0.9rem] leading-[1.35] sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2 sm:text-[0.95rem]">

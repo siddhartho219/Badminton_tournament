@@ -1,6 +1,6 @@
 "use client";
 
-import { bn } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { buildRallyTimeline } from "@/lib/rally-timeline";
 import type { Side } from "@/lib/types";
 
@@ -17,10 +17,12 @@ export interface RallyTapeProps {
  * Derived directly from stored `events` + `firstServer` via buildRallyTimeline.
  */
 export function RallyTape({ events, firstServer, nameA, nameB, isManual = false }: RallyTapeProps) {
+  const { tr, digits } = useI18n();
+
   if (isManual) {
     return (
       <div className="rounded-2xl border border-line bg-surface px-3.5 py-3 text-xs text-muted">
-        হাতে লেখা চূড়ান্ত স্কোর — র‍্যালি টেপ নেই।
+        {tr.admin.rallyTapeManual}
       </div>
     );
   }
@@ -31,12 +33,12 @@ export function RallyTape({ events, firstServer, nameA, nameB, isManual = false 
 
   return (
     <section
-      aria-label="র‍্যালি টেপ"
+      aria-label={tr.admin.rallyTapeTitle}
       className="card-specular overflow-hidden rounded-2xl border border-line bg-surface px-3.5 py-3"
     >
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-bold text-fg">র‍্যালি টেপ</span>
+          <span className="font-bold text-fg">{tr.admin.rallyTapeTitle}</span>
           <span className="inline-flex items-center gap-1.5 text-muted">
             <span aria-hidden className="inline-block size-2 rounded-sm bg-volt" />
             <span className="max-w-[7.5rem] truncate">{nameA}</span>
@@ -47,7 +49,7 @@ export function RallyTape({ events, firstServer, nameA, nameB, isManual = false 
           </span>
         </div>
         <span className="font-semibold text-muted tabular-nums">
-          মোট {bn(steps.length)}
+          {tr.admin.rallyTapeTotal(steps.length)}
         </span>
       </div>
 
@@ -57,16 +59,14 @@ export function RallyTape({ events, firstServer, nameA, nameB, isManual = false 
           className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-ember-line bg-ember-soft px-3 py-1.5 text-xs font-bold text-ember"
         >
           <span>
-            পেনাল্টি: {lastStep.penaltyDrop === "a" ? nameA : nameB} ১৪→১৩ এ নেমেছে
+            {tr.admin.rallyTapePenalty(lastStep.penaltyDrop === "a" ? nameA : nameB)}
           </span>
-          <span className="tabular-nums">#{bn(lastStep.index)}</span>
+          <span className="tabular-nums">#{digits(lastStep.index)}</span>
         </div>
       )}
 
       {latestFirst.length === 0 ? (
-        <p className="py-1 text-xs text-muted">
-          পয়েন্ট যোগ হলে সর্বশেষ র‍্যালি সবার আগে এখানে দেখা যাবে।
-        </p>
+        <p className="py-1 text-xs text-muted">{tr.admin.rallyTapeEmpty}</p>
       ) : (
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {latestFirst.map((step, i) => {
@@ -84,17 +84,19 @@ export function RallyTape({ events, firstServer, nameA, nameB, isManual = false 
             return (
               <div
                 key={step.index}
-                title={`#${bn(step.index)} · ${step.winner === "a" ? nameA : nameB} (${step.scoreA}–${step.scoreB})${step.penaltyDrop ? " · ১৪→১৩" : ""}`}
+                title={`#${digits(step.index)} · ${step.winner === "a" ? nameA : nameB} (${step.scoreA}–${step.scoreB})${step.penaltyDrop ? " · 14→13" : ""}`}
                 className={`flex shrink-0 flex-col items-center rounded-xl border px-2.5 py-1.5 leading-[1.2] ${tone}`}
               >
                 <span className="text-[10px] font-bold opacity-80 tabular-nums">
-                  #{bn(step.index)}
+                  #{digits(step.index)}
                 </span>
                 <span className="mt-0.5 text-xs font-extrabold tabular-nums">
                   {step.scoreA}–{step.scoreB}
                 </span>
                 {step.penaltyDrop && (
-                  <span className="mt-0.5 text-[10px] font-bold leading-none">১৪→১৩</span>
+                  <span className="mt-0.5 text-[10px] font-bold leading-none">
+                    {digits(14)}→{digits(13)}
+                  </span>
                 )}
               </div>
             );

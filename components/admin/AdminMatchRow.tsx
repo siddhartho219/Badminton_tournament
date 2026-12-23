@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui";
-import { bn, dayInfo, timeBn } from "@/lib/format";
+import { dayInfo } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import type { MatchView } from "@/lib/tournament";
 
 export interface AdminMatchRowProps {
@@ -11,40 +12,45 @@ export interface AdminMatchRowProps {
 
 /**
  * High-contrast match row built specifically for the /admin Match Control Center.
- * Shows live pulse status, score/slot time, knockout readiness, and an explicit action cue.
+ * Shows live status, postponed/rescheduled badges, score/time, knockout readiness, and action cue.
  */
 export function AdminMatchRow({ v }: AdminMatchRowProps) {
-  const nameA = v.teamA?.bn ?? v.placeholderA;
-  const nameB = v.teamB?.bn ?? v.placeholderB;
+  const { tr, digits, formatTime, teamText } = useI18n();
+  const nameA = teamText(v.teamA, v.placeholderA, v.def, "a");
+  const nameB = teamText(v.teamB, v.placeholderB, v.def, "b");
   const isLive = v.status === "live";
   const isDone = v.status === "done";
   const isTbd = v.startsAt === null;
-  const day = dayInfo(v.def.day);
+  const day = dayInfo(v.effectiveDay);
 
   const stageLabel =
     v.def.stage === "group" && v.def.group
-      ? `গ্রুপ ${v.def.group}`
+      ? `${tr.hero.group} ${v.def.group}`
       : v.def.stage === "sf"
-        ? "সেমিফাইনাল"
-        : "ফাইনাল";
+        ? tr.hero.sf
+        : tr.hero.final;
 
   const stripeColor = isLive
     ? "var(--color-volt)"
-    : day?.accent ?? (v.def.stage !== "group" ? "var(--color-volt)" : "var(--color-line-strong)");
+    : v.isPostponed
+      ? "var(--color-ember)"
+      : day?.accent ?? "var(--color-volt)";
 
   const rowTone = isLive
     ? "card-specular card-specular-live bg-volt-soft/45 hover:bg-volt-soft/65"
-    : isDone
-      ? "card-specular card-specular-muted bg-surface/80 hover:border-line-strong hover:bg-surface-2"
-      : "card-specular bg-surface hover:border-line-strong hover:bg-surface-2";
+    : v.isPostponed
+      ? "card-specular card-specular-ember bg-ember-soft/30 hover:bg-ember-soft/45"
+      : isDone
+        ? "card-specular card-specular-muted bg-surface/80 hover:border-line-strong hover:bg-surface-2"
+        : "card-specular bg-surface hover:border-line-strong hover:bg-surface-2";
 
   const actionLabel = isLive
-    ? "স্কোর করুন"
+    ? tr.admin.rowActionLive
     : isDone
-      ? "দেখুন"
+      ? tr.admin.rowActionDone
       : v.canScore
-        ? "শুরু করুন"
-        : "জুটি ঠিক করুন";
+        ? tr.admin.rowActionStart
+        : tr.admin.rowActionSetup;
 
   return (
     <Link
@@ -61,9 +67,9 @@ export function AdminMatchRow({ v }: AdminMatchRowProps) {
 
       {/* Match number */}
       <div className="border-r border-line pr-2.5 text-center">
-        <div className="text-[11px] font-medium leading-[1.3] text-muted">ম্যাচ</div>
+        <div className="text-[11px] font-medium leading-[1.3] text-muted">{tr.hero.match}</div>
         <div className="mt-0.5 text-base font-bold leading-[1.2] tabular-nums sm:text-lg">
-          {bn(v.def.no)}
+          {digits(v.def.no)}
         </div>
       </div>
 
@@ -74,20 +80,30 @@ export function AdminMatchRow({ v }: AdminMatchRowProps) {
           {isLive && (
             <Badge variant="status" status="live">
               <span aria-hidden className="inline-block size-1.5 rounded-full bg-bg" />
-              লাইভ
+              {tr.status.live}
+            </Badge>
+          )}
+          {v.isPostponed && (
+            <Badge variant="status" status="tie">
+              {tr.status.postponed}
+            </Badge>
+          )}
+          {!v.isPostponed && v.hasScheduleOverride && !isDone && (
+            <Badge variant="neutral" className="border-volt-line/40 bg-volt-soft text-volt">
+              {tr.admin.rowRescheduled}
             </Badge>
           )}
           {!v.canScore && !isDone && (
             <Badge variant="neutral" className="border-ember-line/50 bg-ember-soft text-ember">
-              জুটি বাকি
+              {tr.admin.rowTeamsPending}
             </Badge>
           )}
           {isDone && (
-            <span className="text-[11px] font-semibold text-muted">সম্পন্ন</span>
+            <span className="text-[11px] font-semibold text-muted">{tr.admin.kpiDone}</span>
           )}
           {!isDone && v.state.events.length > 0 && (
             <span className="text-[11px] text-muted tabular-nums">
-              {bn(v.state.events.length)} র‍্যালি
+              {tr.admin.rowRallies(v.state.events.length)}
             </span>
           )}
         </div>
@@ -101,7 +117,7 @@ export function AdminMatchRow({ v }: AdminMatchRowProps) {
             {nameA}
           </span>
           <span className="inline-flex items-baseline gap-1.5 sm:gap-2">
-            <span className="shrink-0 text-[11px] font-medium text-muted">বনাম</span>
+            <span className="shrink-0 text-[11px] font-medium text-muted">{tr.hero.vs}</span>
             <span
               className={
                 v.winner === "b" ? "font-bold text-volt" : v.teamB ? "font-semibold text-fg" : "text-muted"
@@ -118,11 +134,11 @@ export function AdminMatchRow({ v }: AdminMatchRowProps) {
         {v.status === "scheduled" ? (
           isTbd ? (
             <span className="rounded-full border border-volt-line/35 bg-volt-soft px-2 py-0.5 text-[11px] font-bold text-volt">
-              তারিখ পরে
+              {tr.status.tbd}
             </span>
           ) : (
             <span className="whitespace-nowrap text-xs font-semibold tabular-nums text-muted sm:text-sm">
-              {timeBn(v.startsAt!)}
+              {formatTime(v.startsAt!)}
             </span>
           )
         ) : (

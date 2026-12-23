@@ -7,14 +7,20 @@ import { notFound, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminGate } from "@/components/AdminGate";
 import { CopyScoreButton } from "@/components/CopyScoreButton";
-import { GuardedReset, PushStatusPill, RallyTape, type PushAlertState } from "@/components/admin";
+import {
+  GuardedReset,
+  PushStatusPill,
+  RallyTape,
+  ReschedulePanel,
+  type PushAlertState,
+} from "@/components/admin";
 import { Badge, Button, Card } from "@/components/ui";
-import { LABELS } from "@/lib/config";
 import { getFirebase, isFirebaseConfigured } from "@/lib/firebase";
-import { bn, teamName } from "@/lib/format";
 import { detectMilestone, type NotifyRequestBody } from "@/lib/push";
 import { calloutOf, isValidFinalScore, replay } from "@/lib/rules";
+import { nextMatchOnDay } from "@/lib/schedule-helpers";
 import { TEAMS } from "@/lib/seed";
+import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/lib/store";
 import { emptyState, type Side } from "@/lib/types";
 
@@ -57,6 +63,7 @@ function RollingDigit({ value }: { value: number }) {
 
 function Scorer({ id }: { id: string }) {
   const { t, save } = useTournament();
+  const { tr, lang, digits, teamText } = useI18n();
   const v = t.byId[id];
   const [ma, setMa] = useState("");
   const [mb, setMb] = useState("");
@@ -74,17 +81,23 @@ function Scorer({ id }: { id: string }) {
   if (!v) notFound();
 
   const st = v.state;
-  const nameOf = (s: Side) => (s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB));
+  const nameOf = (s: Side) =>
+    s === "a"
+      ? teamText(v.teamA, v.placeholderA, v.def, "a")
+      : teamText(v.teamB, v.placeholderB, v.def, "b");
+  const placeholderOf = (s: Side) =>
+    teamText(null, s === "a" ? v.placeholderA : v.placeholderB, v.def, s);
   const stageLabel =
     v.def.stage === "group" && v.def.group
-      ? `গ্রুপ ${v.def.group}`
+      ? `${tr.hero.group} ${v.def.group}`
       : v.def.stage === "sf"
-        ? "সেমিফাইনাল"
-        : "ফাইনাল";
+        ? tr.hero.sf
+        : tr.hero.final;
 
   const game = st.manual ? null : replay(st.events);
   // Under local rules, serve changes every 2 rallies: 0 -> 1/2, 1 -> 2/2.
   const serveIndex = game ? (game.rallies % 2) + 1 : null;
+  const nextOnDay = nextMatchOnDay(v, t.views);
 
   const run = (next: typeof st) => {
     const milestone = detectMilestone(st, next);
@@ -107,9 +120,9 @@ function Scorer({ id }: { id: string }) {
           matchId: v.def.id,
           matchNo: v.def.no,
           milestone,
-          teamABn: nameOf("a"),
+          teamABn: v.teamA?.bn ?? v.placeholderA,
           teamAEn: v.teamA?.en ?? v.placeholderA,
-          teamBBn: nameOf("b"),
+          teamBBn: v.teamB?.bn ?? v.placeholderB,
           teamBEn: v.teamB?.en ?? v.placeholderB,
           scoreA: nextGame.a,
           scoreB: nextGame.b,
@@ -142,7 +155,7 @@ function Scorer({ id }: { id: string }) {
     const a = Number(ma);
     const b = Number(mb);
     if (!isValidFinalScore(a, b)) {
-      setErr("স্কোর ঠিক নয়: একজনের ১৫, অন্যজনের ০ থেকে ১৩ হতে হবে।");
+      setErr(tr.admin.invalidScore);
       return;
     }
     setErr(null);
@@ -151,9 +164,17 @@ function Scorer({ id }: { id: string }) {
 
   const calloutLabel = v.callout
     ? v.callout.kind === "gameBall"
-      ? LABELS.gameBall.bn
-      : LABELS.hope.bn
+      ? tr.admin.gameBall
+      : tr.admin.hopeBall
     : null;
+
+  const winnerDisplay = v.winnerTeam
+    ? lang === "en"
+      ? v.winnerTeam.en
+      : v.winnerTeam.bn
+    : "";
+
+  const hasTeamOverrides = Boolean(st.teamA || st.teamB);
 
   return (
     <div className="space-y-4">
@@ -164,11 +185,16 @@ function Scorer({ id }: { id: string }) {
             href="/admin"
             className="inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3.5 text-sm font-semibold text-fg transition hover:border-line-strong hover:bg-surface-2"
           >
-            ← সব ম্যাচ
+            {tr.admin.backToAllMatches}
           </Link>
           <span className="truncate text-xs font-bold text-muted sm:text-sm">
-            ম্যাচ {bn(v.def.no)} · {stageLabel}
+            {tr.hero.match} {digits(v.def.no)} · {stageLabel}
           </span>
+          {v.isPostponed && (
+            <Badge variant="status" status="tie">
+              {tr.status.postponed}
+            </Badge>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -177,25 +203,25 @@ function Scorer({ id }: { id: string }) {
             href="/tv"
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-line bg-surface px-3 text-xs font-bold text-muted transition hover:border-volt-line/60 hover:text-volt"
           >
-            টিভি ↗
+            {tr.admin.tvShort} ↗
           </Link>
         </div>
       </header>
 
-      {/* Visually subtle heading for semantics / screen readers */}
+      {/* Semantic heading for screen readers */}
       <h1 className="sr-only">
-        ম্যাচ {bn(v.def.no)}: {nameOf("a")} বনাম {nameOf("b")}
+        {tr.hero.match} {digits(v.def.no)}: {nameOf("a")} {tr.hero.vs} {nameOf("b")}
       </h1>
 
       {!v.canScore ? (
         <Card padding="md" className="card-specular rounded-2xl bg-surface text-sm text-muted">
-          দুই জুটি ঠিক না হওয়া পর্যন্ত স্কোর দেওয়া যাবে না। নিচের অংশ থেকে জুটি ঠিক করুন বা গ্রুপ পর্ব শেষ হওয়ার অপেক্ষা করুন।
+          {tr.admin.cannotScore}
         </Card>
       ) : (
         <>
           {/* Courtside Broadcast Scoreboard — A/B scores MUST remain the first two .num elements */}
           <section
-            aria-label="স্কোরবোর্ড"
+            aria-label={tr.admin.scoreboardAria}
             aria-live="polite"
             aria-atomic="true"
             className="grid grid-cols-2 gap-2.5 sm:gap-4"
@@ -256,7 +282,7 @@ function Scorer({ id }: { id: string }) {
                     {isServing && (
                       <span className="inline-flex items-center gap-1.5 rounded-full border border-volt-line bg-volt-soft px-2.5 py-0.5 font-bold text-volt">
                         <span aria-hidden className="pulse inline-block size-1.5 rounded-full bg-volt" />
-                        সার্ভ {serveIndex ? `${bn(serveIndex)}/২` : ""}
+                        {tr.admin.serveLabel(serveIndex)}
                       </span>
                     )}
                     {flagged && calloutLabel && v.callout && (
@@ -266,7 +292,7 @@ function Scorer({ id }: { id: string }) {
                     )}
                     {isWinner && (
                       <Badge variant="status" status="winner">
-                        বিজয়ী
+                        {tr.admin.winnerBadge}
                       </Badge>
                     )}
                   </div>
@@ -278,10 +304,8 @@ function Scorer({ id }: { id: string }) {
           {/* Pre-match: First Server Coin Toss */}
           {idle && (
             <Card padding="md" className="card-specular rounded-2xl bg-surface">
-              <p className="mb-1 text-base font-bold">প্রথম সার্ভ কে করবে?</p>
-              <p className="mb-4 text-xs text-muted">
-                নিয়ম: ২ সার্ভ পরপর সার্ভ বদলাবে · ১৫ পয়েন্টে জয় · ১৪ পয়েন্টে হারলে ১৩-এ নেমে যাবে।
-              </p>
+              <p className="mb-1 text-base font-bold">{tr.admin.firstServerTitle}</p>
+              <p className="mb-4 text-xs text-muted">{tr.admin.firstServerRules}</p>
               <div className="grid grid-cols-2 gap-3">
                 {(["a", "b"] as Side[]).map((s) => {
                   const selected = st.firstServer === s;
@@ -298,7 +322,7 @@ function Scorer({ id }: { id: string }) {
                       }`}
                     >
                       <span className="text-[11px] font-medium opacity-80">
-                        {selected ? "প্রথম সার্ভ ✓" : "নির্বাচন করুন"}
+                        {selected ? tr.admin.firstServerSelected : tr.admin.firstServerPick}
                       </span>
                       <span className="text-sm font-bold leading-snug sm:text-base">{nameOf(s)}</span>
                     </button>
@@ -313,14 +337,14 @@ function Scorer({ id }: { id: string }) {
                 disabled={isFirebaseConfigured && saving}
                 onClick={() => void run({ ...st, started: true })}
               >
-                ম্যাচ শুরু
+                {tr.admin.startMatch}
               </Button>
             </Card>
           )}
 
           {/* Active Live Scoring: One-Handed Thumb Zone */}
           {live && !st.manual && (
-            <section aria-label="পয়েন্ট নিয়ন্ত্রণ" className="space-y-3">
+            <section aria-label={tr.admin.pointsAria} className="space-y-3">
               <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
                 {(["a", "b"] as Side[]).map((s) => {
                   const isSideA = s === "a";
@@ -344,7 +368,7 @@ function Scorer({ id }: { id: string }) {
                     <button
                       key={s}
                       type="button"
-                      aria-label={`${nameOf(s)} +1 পয়েন্ট`}
+                      aria-label={tr.admin.pointAria(nameOf(s))}
                       disabled={isFirebaseConfigured && saving}
                       onClick={() => rally(s)}
                       className={`relative flex min-h-[148px] cursor-pointer touch-manipulation select-none flex-col items-center justify-between rounded-3xl px-3 py-4 text-center transition active:scale-[0.97] disabled:opacity-60 sm:min-h-[180px] sm:py-5 ${padClass} ${
@@ -360,7 +384,7 @@ function Scorer({ id }: { id: string }) {
                               : "bg-white/10 text-fg/90"
                         }`}
                       >
-                        {isServing ? "সার্ভিং" : isSideA ? "জুটি A" : "জুটি B"}
+                        {isServing ? tr.admin.servingBadge : isSideA ? tr.admin.pairA : tr.admin.pairB}
                       </span>
 
                       <span className="my-1 block text-5xl font-black leading-none tracking-tight sm:text-6xl">
@@ -383,20 +407,18 @@ function Scorer({ id }: { id: string }) {
                 onClick={undo}
                 disabled={!st.events || (isFirebaseConfigured && saving)}
               >
-                ↶ শেষ পয়েন্ট বাতিল
+                {tr.admin.undo}
               </Button>
             </section>
           )}
 
-          {/* Match Finished Card (keeps Undo in same thumb area) */}
+          {/* Match Finished Card */}
           {done && (
             <Card variant="volt" padding="md" className="card-specular card-specular-live rounded-2xl">
               <p className="text-lg font-extrabold text-volt">
-                ম্যাচ শেষ: বিজয়ী {v.winnerTeam?.bn}
+                {tr.admin.matchFinished(winnerDisplay)}
               </p>
-              <p className="mb-4 mt-1 text-sm text-muted">
-                ভুল হলে শেষ পয়েন্ট বাতিল করে আবার খেলা চালু করুন।
-              </p>
+              <p className="mb-4 mt-1 text-sm text-muted">{tr.admin.matchFinishedHint}</p>
               <div className="flex flex-wrap gap-2.5">
                 {st.manual ? (
                   <Button
@@ -405,7 +427,7 @@ function Scorer({ id }: { id: string }) {
                     className="flex-1 bg-bg/50 sm:flex-initial"
                     onClick={() => void run({ ...st, manual: null })}
                   >
-                    হাতে লেখা স্কোর মুছুন
+                    {tr.admin.clearManual}
                   </Button>
                 ) : (
                   <Button
@@ -414,14 +436,14 @@ function Scorer({ id }: { id: string }) {
                     className="flex-1 bg-bg/50 sm:flex-initial"
                     onClick={undo}
                   >
-                    ↶ শেষ পয়েন্ট বাতিল
+                    {tr.admin.undo}
                   </Button>
                 )}
                 <Link
                   href="/admin"
                   className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-volt px-5 text-sm font-bold text-bg transition hover:brightness-105"
                 >
-                  ম্যাচ কন্ট্রোলে ফিরুন
+                  {tr.admin.backToControl}
                 </Link>
               </div>
             </Card>
@@ -432,7 +454,7 @@ function Scorer({ id }: { id: string }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <PushStatusPill state={pushState} configured={isFirebaseConfigured} />
               {saving && isFirebaseConfigured && (
-                <span className="text-xs font-medium text-muted">সেভ হচ্ছে…</span>
+                <span className="text-xs font-medium text-muted">{tr.admin.saving}</span>
               )}
             </div>
             {(live || done || st.events.length > 0 || st.manual) && (
@@ -448,39 +470,54 @@ function Scorer({ id }: { id: string }) {
         </>
       )}
 
-      {/* Collapsible Knockout Team Override (auto-open when teams aren't set yet) */}
+      {/* Reschedule / Postpone Panel (works for both group matches and TBD knockouts) */}
+      <ReschedulePanel
+        match={v}
+        nextOnDay={nextOnDay}
+        onSaveMatch={save}
+        onError={setErr}
+      />
+
+      {/* Collapsible Knockout Team Override + Reset Teams */}
       {v.def.stage !== "group" && (
-        <details
-          open={!v.canScore}
-          className="rounded-2xl border border-line bg-surface p-4"
-        >
+        <details open={!v.canScore} className="rounded-2xl border border-line bg-surface p-4">
           <summary className="min-h-[44px] cursor-pointer content-center text-sm font-bold">
-            নকআউট জুটি নির্ধারণ / পরিবর্তন
+            {tr.admin.knockoutTeamTitle}
           </summary>
           <p className="mb-3 mt-1 text-xs leading-relaxed text-muted">
-            খালি রাখলে গ্রুপ ফল থেকে নিজে বসবে; প্লে-অফের পরে এখানে হাতে বসান।
+            {tr.admin.knockoutTeamHint}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             {(["a", "b"] as Side[]).map((s) => (
               <label key={s} className="block space-y-1.5 text-xs font-semibold text-muted">
-                <span>{s === "a" ? "প্রথম জুটি" : "দ্বিতীয় জুটি"}</span>
+                <span>{s === "a" ? tr.admin.firstPair : tr.admin.secondPair}</span>
                 <select
-                  aria-label={s === "a" ? "প্রথম জুটি নির্বাচন" : "দ্বিতীয় জুটি নির্বাচন"}
+                  aria-label={s === "a" ? tr.admin.firstPairAria : tr.admin.secondPairAria}
                   className="min-h-[48px] w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm text-fg"
                   value={(s === "a" ? st.teamA : st.teamB) ?? ""}
                   onChange={(e) =>
                     void run({ ...st, [s === "a" ? "teamA" : "teamB"]: e.target.value || null })
                   }
                 >
-                  <option value="">অটো · {v[s === "a" ? "placeholderA" : "placeholderB"]}</option>
+                  <option value="">{tr.admin.autoOption(placeholderOf(s))}</option>
                   {TEAMS.map((tm) => (
                     <option key={tm.id} value={tm.id}>
-                      {tm.bn}
+                      {lang === "en" ? tm.en : tm.bn}
                     </option>
                   ))}
                 </select>
               </label>
             ))}
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center justify-end border-t border-line pt-3">
+            <GuardedReset
+              label={tr.admin.resetTeams}
+              confirmLabel={tr.admin.resetTeamsConfirm}
+              cancelLabel={tr.admin.cancel}
+              disabled={!hasTeamOverrides || (isFirebaseConfigured && saving)}
+              onConfirm={() => void run({ ...st, teamA: null, teamB: null })}
+            />
           </div>
         </details>
       )}
@@ -489,52 +526,62 @@ function Scorer({ id }: { id: string }) {
       {v.canScore && !done && (
         <details className="rounded-2xl border border-line bg-surface p-4">
           <summary className="min-h-[44px] cursor-pointer content-center text-sm font-bold">
-            শুধু চূড়ান্ত স্কোর লিখবেন?
+            {tr.admin.manualSummary}
           </summary>
           <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-end gap-2.5 sm:max-w-md">
             <label htmlFor="manual-score-a" className="block space-y-1.5">
               <span className="block truncate text-xs font-semibold text-muted">
-                {nameOf("a")} স্কোর
+                {tr.admin.scoreLabel(nameOf("a"))}
               </span>
               <input
                 id="manual-score-a"
                 inputMode="numeric"
-                aria-label={`${nameOf("a")} স্কোর`}
+                aria-label={tr.admin.scoreLabel(nameOf("a"))}
                 value={ma}
                 onChange={(e) => setMa(e.target.value)}
-                placeholder="১৫"
+                placeholder={digits(15)}
                 className="min-h-[48px] w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-center text-base font-bold tabular-nums text-fg"
               />
             </label>
             <span className="pb-3 text-lg font-bold text-muted">–</span>
             <label htmlFor="manual-score-b" className="block space-y-1.5">
               <span className="block truncate text-xs font-semibold text-muted">
-                {nameOf("b")} স্কোর
+                {tr.admin.scoreLabel(nameOf("b"))}
               </span>
               <input
                 id="manual-score-b"
                 inputMode="numeric"
-                aria-label={`${nameOf("b")} স্কোর`}
+                aria-label={tr.admin.scoreLabel(nameOf("b"))}
                 value={mb}
                 onChange={(e) => setMb(e.target.value)}
-                placeholder="০–১৩"
+                placeholder={`${digits(0)}–${digits(13)}`}
                 className="min-h-[48px] w-full rounded-xl border border-line bg-surface-2 px-3 py-2 text-center text-base font-bold tabular-nums text-fg"
               />
             </label>
           </div>
           <Button variant="secondary" size="md" className="mt-3" onClick={saveManual}>
-            সেভ
+            {tr.admin.save}
           </Button>
         </details>
       )}
 
-      {/* Guarded Two-Step Match Reset */}
+      {/* Guarded Two-Step Match Reset (preserves schedule/team overrides) */}
       {v.canScore && (live || done) && (
         <div className="flex justify-start border-t border-line pt-3">
           <GuardedReset
-            label="ম্যাচ রিসেট"
-            confirmLabel="নিশ্চিত রিসেট"
-            onConfirm={() => void run({ ...emptyState(), teamA: st.teamA, teamB: st.teamB })}
+            label={tr.admin.resetMatch}
+            confirmLabel={tr.admin.confirmReset}
+            cancelLabel={tr.admin.cancel}
+            onConfirm={() =>
+              void run({
+                ...emptyState(),
+                teamA: st.teamA,
+                teamB: st.teamB,
+                dateOverride: st.dateOverride ?? null,
+                timeOverride: st.timeOverride ?? null,
+                postponed: st.postponed === true,
+              })
+            }
           />
         </div>
       )}
