@@ -142,6 +142,11 @@ const DICT = {
     footer: {
       brand: TOURNAMENT.shortBn,
     },
+    copyScore: {
+      idle: "স্কোর কপি",
+      copied: "কপি হয়েছে!",
+      aria: "লাইভ স্কোর ও ম্যাচ লিংক কপি করুন",
+    },
     push: {
       enable: "লাইভ অ্যালার্ট চালু করুন",
       enabled: "অ্যালার্ট চালু আছে",
@@ -278,6 +283,11 @@ const DICT = {
     },
     footer: {
       brand: TOURNAMENT.shortEn,
+    },
+    copyScore: {
+      idle: "Copy Score",
+      copied: "Copied!",
+      aria: "Copy live score and match link",
     },
     push: {
       enable: "Enable Live Alerts",

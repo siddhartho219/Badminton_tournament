@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { notFound, useParams } from "next/navigation";
+import { CopyScoreButton } from "@/components/CopyScoreButton";
 import { Countdown } from "@/components/Countdown";
 import { PushAlertButton } from "@/components/PushAlertButton";
 import { RallyTimeline } from "@/components/RallyTimeline";
@@ -88,7 +89,16 @@ export default function MatchPage() {
         }
       />
 
-      <Card padding="none" className="overflow-hidden border-line-strong">
+      <Card
+        padding="none"
+        className={`overflow-hidden ${
+          v.status === "live"
+            ? "card-specular card-specular-live bg-surface-2"
+            : v.status === "done"
+              ? "card-specular card-specular-muted bg-surface/80"
+              : "card-specular bg-surface"
+        }`}
+      >
         <div aria-hidden className="h-1 w-full" style={{ background: day?.accent ?? "var(--color-volt)" }} />
         <div className="p-4 sm:p-8">
           <Scoreboard v={v} hero />
@@ -119,7 +129,7 @@ export default function MatchPage() {
             )}
           </AnimatePresence>
 
-          <div className="mt-6 flex flex-col items-center gap-2 border-t border-line pt-5 text-center">
+          <div className="mt-6 flex flex-col items-center gap-3 border-t border-line pt-5 text-center">
             {v.status === "scheduled" &&
               (isTbd ? (
                 <>
@@ -148,6 +158,7 @@ export default function MatchPage() {
                 {v.winnerTeam ? ` · ${tr.matchPage.winner} ${lang === "en" ? v.winnerTeam.en : v.winnerTeam.bn}` : ""}
               </span>
             )}
+            <CopyScoreButton match={v} />
           </div>
         </div>
       </Card>
