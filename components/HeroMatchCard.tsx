@@ -24,10 +24,10 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
   const accent = day?.accent ?? "var(--color-volt)";
   const isDone = !isLive && match.status === "done";
   const cardTone = isLive
-    ? "card-specular card-specular-live bg-surface-2"
+    ? "card-specular card-specular-live bg-surface-2/60 backdrop-blur-md"
     : isDone
-      ? "card-specular card-specular-muted bg-surface/75"
-      : "card-specular bg-surface";
+      ? "card-specular card-specular-muted bg-surface/40 backdrop-blur-sm"
+      : "card-specular border-white/10 bg-surface/40 backdrop-blur-sm";
   const stageText =
     match.def.stage === "group" && match.def.group
       ? `${tr.hero.match} ${digits(match.def.no)} · ${tr.hero.group} ${match.def.group}`
