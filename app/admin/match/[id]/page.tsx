@@ -1,15 +1,35 @@
 "use client";
 
+import { getAuth } from "firebase/auth";
 import { notFound, useParams } from "next/navigation";
 import { useState } from "react";
 import { AdminGate } from "@/components/AdminGate";
 import { Scoreboard } from "@/components/Scoreboard";
 import { Button, Card, PageHeader } from "@/components/ui";
+import { getFirebase, isFirebaseConfigured } from "@/lib/firebase";
 import { bn, teamName } from "@/lib/format";
-import { isValidFinalScore } from "@/lib/rules";
+import { detectMilestone, type NotifyRequestBody } from "@/lib/push";
+import { calloutOf, isValidFinalScore, replay } from "@/lib/rules";
 import { TEAMS } from "@/lib/seed";
 import { useTournament } from "@/lib/store";
 import { emptyState, type Side } from "@/lib/types";
+
+async function firePushAlert(payload: NotifyRequestBody): Promise<void> {
+  if (!isFirebaseConfigured) return;
+  const fb = getFirebase();
+  const user = fb ? getAuth(fb.app).currentUser : null;
+  if (!user) return;
+  const idToken = await user.getIdToken();
+  await fetch("/api/notify", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${idToken}`,
+    },
+    body: JSON.stringify(payload),
+    keepalive: true,
+  });
+}
 
 function Scorer({ id }: { id: string }) {
   const { t, save } = useTournament();
@@ -21,7 +41,38 @@ function Scorer({ id }: { id: string }) {
 
   const st = v.state;
   const nameOf = (s: Side) => (s === "a" ? teamName(v.teamA, v.placeholderA) : teamName(v.teamB, v.placeholderB));
-  const run = (next: typeof st) => save(id, next).catch((e) => setErr(String(e?.message ?? e)));
+  const run = (next: typeof st) => {
+    const milestone = detectMilestone(st, next);
+    const nextGame = next.manual
+      ? {
+          a: next.manual.a,
+          b: next.manual.b,
+          winner: (next.manual.a > next.manual.b ? "a" : "b") as Side,
+        }
+      : replay(next.events);
+    const callout = next.manual ? null : calloutOf(nextGame);
+
+    return save(id, next)
+      .then(() => {
+        if (!milestone || !isFirebaseConfigured) return;
+        const payload: NotifyRequestBody = {
+          matchId: v.def.id,
+          matchNo: v.def.no,
+          milestone,
+          teamABn: nameOf("a"),
+          teamAEn: v.teamA?.en ?? v.placeholderA,
+          teamBBn: nameOf("b"),
+          teamBEn: v.teamB?.en ?? v.placeholderB,
+          scoreA: nextGame.a,
+          scoreB: nextGame.b,
+          leaderSide: callout?.sides[0] ?? null,
+          winnerSide: nextGame.winner,
+        };
+        // Fire-and-forget so slow/failing push never blocks live scoring.
+        void firePushAlert(payload).catch(() => {});
+      })
+      .catch((e) => setErr(String(e?.message ?? e)));
+  };
 
   const rally = (s: Side) => run({ ...st, started: true, events: st.events + s });
   const undo = () => run({ ...st, events: st.events.slice(0, -1) });

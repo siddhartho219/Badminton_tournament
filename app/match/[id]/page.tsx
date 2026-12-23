@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { notFound, useParams } from "next/navigation";
 import { Countdown } from "@/components/Countdown";
+import { PushAlertButton } from "@/components/PushAlertButton";
 import { RallyTimeline } from "@/components/RallyTimeline";
 import { Scoreboard } from "@/components/Scoreboard";
 import { Badge, Card, PageHeader } from "@/components/ui";
@@ -150,6 +151,8 @@ export default function MatchPage() {
           </div>
         </div>
       </Card>
+
+      <PushAlertButton />
 
       <RallyTimeline v={v} />
     </div>

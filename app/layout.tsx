@@ -11,6 +11,16 @@ import { TournamentProvider } from "@/lib/store";
 export const metadata: Metadata = {
   title: `${TOURNAMENT.bn} ২০২৬`,
   description: "সিদ্ধিরগঞ্জ ব্যাডমিন্টন টুর্নামেন্টের সূচি, লাইভ স্কোর, গ্রুপ টেবিল ও ইতিহাস।",
+  manifest: "/manifest.json",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon.svg",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "SBT 2026",
+    statusBarStyle: "black-translucent",
+  },
 };
 
 export const viewport: Viewport = {
