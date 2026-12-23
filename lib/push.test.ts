@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { buildNotificationPayload, detectMilestone, isSafePushEndpoint } from "./push";
+import {
+  buildMorningSummaryPayload,
+  buildNotificationPayload,
+  buildPrematchPayload,
+  detectMilestone,
+  getDhakaDateKey,
+  getMorningMatches,
+  getPrematchMatches,
+  isSafePushEndpoint,
+} from "./push";
 import { emptyState } from "./types";
 
 describe("detectMilestone", () => {
@@ -113,5 +122,67 @@ describe("isSafePushEndpoint", () => {
     expect(isSafePushEndpoint("https://localhost:3000/internal")).toBe(false);
     expect(isSafePushEndpoint("https://evil.example.com/hook")).toBe(false);
     expect(isSafePushEndpoint("https://notfcm.googleapis.com.evil.com/x")).toBe(false);
+  });
+});
+
+describe("scheduled reminder helpers", () => {
+  it("computes Asia/Dhaka date keys across UTC midnight boundary", () => {
+    // 2026-12-22T18:30:00Z is 2026-12-23 00:30:00 +06:00 in Dhaka
+    expect(getDhakaDateKey(Date.parse("2026-12-22T18:30:00Z"))).toBe("2026-12-23");
+    // 2026-12-23T04:00:00Z is 2026-12-23 10:00:00 +06:00 in Dhaka
+    expect(getDhakaDateKey(Date.parse("2026-12-23T04:00:00Z"))).toBe("2026-12-23");
+  });
+
+  it("filters morning group-stage matches strictly by DAYS and skips rest days and TBD_DAY", () => {
+    // Wed Dec 23 10:00 AM Dhaka -> M01, M02, M03
+    const wedMorning = getMorningMatches(Date.parse("2026-12-23T10:00:00+06:00"));
+    expect(wedMorning.map((m) => m.id)).toEqual(["M01", "M02", "M03"]);
+
+    const summary = buildMorningSummaryPayload("2026-12-23", wedMorning);
+    expect(summary.title).toContain("3 Matches Today");
+    expect(summary.title).toContain("৩টি ম্যাচ");
+    expect(summary.url).toBe("/schedule");
+    expect(summary.tag).toBe("sbt-morning-2026-12-23");
+
+    // Thu Dec 24 (rest day, not in DAYS) -> empty
+    expect(getMorningMatches(Date.parse("2026-12-24T10:00:00+06:00"))).toEqual([]);
+
+    // Sun Dec 27 -> M10, M11, M12 (knockout TBD_DAY matches M13-M15 are never included)
+    const sunMorning = getMorningMatches(Date.parse("2026-12-27T10:00:00+06:00"));
+    expect(sunMorning.map((m) => m.id)).toEqual(["M10", "M11", "M12"]);
+
+    // Even if a synthetic match exists on a date not in DAYS, it is skipped
+    expect(
+      getMorningMatches(Date.parse("2026-12-24T10:00:00+06:00"), [
+        { id: "X1", no: 99, stage: "group", group: "A", day: "2026-12-24", slot: 1, teamA: "a1", teamB: "a2" },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("detects prematch 25-35 minute window and ignores TBD_DAY and rest days", () => {
+    // M01 starts at 2026-12-23T21:00:00+06:00
+    const exactly30Min = getPrematchMatches(Date.parse("2026-12-23T20:30:00+06:00"));
+    expect(exactly30Min.map((m) => m.def.id)).toEqual(["M01"]);
+    expect(exactly30Min[0].minutesAway).toBe(30);
+
+    const payload = buildPrematchPayload(exactly30Min[0]);
+    expect(payload.title).toContain("Starts in 30 min");
+    expect(payload.title).toContain("৩০ মিনিটে");
+    expect(payload.url).toBe("/match/M01");
+    expect(payload.tag).toBe("sbt-prematch-M01");
+
+    // 25-min and 35-min inclusive boundaries
+    expect(getPrematchMatches(Date.parse("2026-12-23T20:35:00+06:00")).map((m) => m.def.id)).toEqual(["M01"]);
+    expect(getPrematchMatches(Date.parse("2026-12-23T20:25:00+06:00")).map((m) => m.def.id)).toEqual(["M01"]);
+
+    // Outside window: 24 min and 36 min away
+    expect(getPrematchMatches(Date.parse("2026-12-23T20:36:00+06:00"))).toEqual([]);
+    expect(getPrematchMatches(Date.parse("2026-12-23T20:24:00+06:00"))).toEqual([]);
+
+    // Slot 2 (M02 at 21:40+06:00) -> 30 min before is 21:10+06:00
+    expect(getPrematchMatches(Date.parse("2026-12-23T21:10:00+06:00")).map((m) => m.def.id)).toEqual(["M02"]);
+
+    // Rest day Thu Dec 24 -> always empty
+    expect(getPrematchMatches(Date.parse("2026-12-24T20:30:00+06:00"))).toEqual([]);
   });
 });

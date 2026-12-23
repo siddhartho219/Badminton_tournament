@@ -1,6 +1,8 @@
-import { bn } from "./format";
+import { DAYS, MATCH_GAP_MINUTES, MATCH_MINUTES, TBD_DAY, TZ_OFFSET } from "./config";
+import { bn, timeBn } from "./format";
 import { calloutOf, initialGame, replay } from "./rules";
-import type { MatchState, Side } from "./types";
+import { MATCHES, TEAM_BY_ID } from "./seed";
+import type { MatchDef, MatchState, Side } from "./types";
 
 export type PushMilestone = "start" | "hope" | "gameBall" | "final";
 
@@ -174,4 +176,128 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuf
     bytes[i] = raw.charCodeAt(i);
   }
   return bytes;
+}
+
+const DHAKA_OFFSET_MS = 6 * 3600_000;
+const SCHEDULED_DAY_SET = new Set<string>(DAYS.map((d) => d.date));
+
+/** Current calendar date (YYYY-MM-DD) in Asia/Dhaka (UTC+6). */
+export function getDhakaDateKey(nowMs: number): string {
+  return new Date(nowMs + DHAKA_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** True only for explicit tournament match dates configured in lib/config.ts DAYS. */
+export function isScheduledTournamentDay(day: string): boolean {
+  return day !== TBD_DAY && SCHEDULED_DAY_SET.has(day);
+}
+
+/** Resolve scheduled start epoch ms strictly from lib/config.ts DAYS (null for TBD/non-DAYS). */
+export function scheduledStartMs(def: MatchDef): number | null {
+  if (!isScheduledTournamentDay(def.day)) return null;
+  const day = DAYS.find((d) => d.date === def.day);
+  if (!day) return null;
+  return (
+    Date.parse(`${def.day}T${day.start}:00${TZ_OFFSET}`) +
+    (def.slot - 1) * (MATCH_MINUTES + MATCH_GAP_MINUTES) * 60_000
+  );
+}
+
+/** Format epoch ms as English 12-hour Dhaka time (e.g. "9:00 PM"). */
+function timeEnDhaka(ms: number): string {
+  const d = new Date(ms + DHAKA_OFFSET_MS);
+  const h = d.getUTCHours();
+  const m = d.getUTCMinutes();
+  const period = h >= 12 ? "PM" : "AM";
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${String(m).padStart(2, "0")} ${period}`;
+}
+
+function teamPairLabel(def: MatchDef, lang: "bn" | "en"): string {
+  const a = def.teamA ? TEAM_BY_ID[def.teamA] : null;
+  const b = def.teamB ? TEAM_BY_ID[def.teamB] : null;
+  const nameA = a ? (lang === "bn" ? a.bn : a.en) : "TBD";
+  const nameB = b ? (lang === "bn" ? b.bn : b.en) : "TBD";
+  return lang === "bn" ? `${nameA} বনাম ${nameB}` : `${nameA} vs ${nameB}`;
+}
+
+/**
+ * Group-stage matches scheduled strictly on the current Asia/Dhaka date from DAYS.
+ * Rest days (e.g. Thu Dec 24) and TBD_DAY knockouts return an empty list.
+ */
+export function getMorningMatches(nowMs: number, matches: MatchDef[] = MATCHES): MatchDef[] {
+  const dhakaDate = getDhakaDateKey(nowMs);
+  if (!isScheduledTournamentDay(dhakaDate)) return [];
+  return matches
+    .filter(
+      (def) =>
+        def.stage === "group" &&
+        def.day === dhakaDate &&
+        isScheduledTournamentDay(def.day) &&
+        scheduledStartMs(def) !== null,
+    )
+    .sort((a, b) => a.slot - b.slot);
+}
+
+export interface PrematchMatch {
+  def: MatchDef;
+  startsAt: number;
+  minutesAway: number;
+}
+
+/**
+ * Scheduled matches (excluding TBD_DAY and dates outside DAYS) starting in [minMinutes, maxMinutes].
+ */
+export function getPrematchMatches(
+  nowMs: number,
+  matches: MatchDef[] = MATCHES,
+  minMinutes = 25,
+  maxMinutes = 35,
+): PrematchMatch[] {
+  const hits: PrematchMatch[] = [];
+  for (const def of matches) {
+    const startsAt = scheduledStartMs(def);
+    if (startsAt === null) continue;
+    const diffMinutes = (startsAt - nowMs) / 60_000;
+    if (diffMinutes >= minMinutes && diffMinutes <= maxMinutes) {
+      hits.push({ def, startsAt, minutesAway: Math.round(diffMinutes) });
+    }
+  }
+  return hits.sort((a, b) => a.startsAt - b.startsAt);
+}
+
+/** Build the 10:00 AM Asia/Dhaka bilingual daily summary notification payload. */
+export function buildMorningSummaryPayload(dhakaDate: string, matches: MatchDef[]): PushPayload {
+  const countBn = bn(matches.length);
+  const firstStart = matches.length > 0 ? scheduledStartMs(matches[0]) : null;
+  const startHint =
+    firstStart !== null ? `${timeBn(firstStart)} (${timeEnDhaka(firstStart)})` : "";
+  const lines = matches.map((def) => {
+    const startsAt = scheduledStartMs(def);
+    const tLabel = startsAt !== null ? timeEnDhaka(startsAt) : "TBD";
+    return `M${def.no} ${tLabel}: ${teamPairLabel(def, "bn")}`;
+  });
+
+  return {
+    title: `আজকের ${countBn}টি ম্যাচ · ${matches.length} Matches Today`,
+    body: startHint
+      ? `শুরু ${startHint} · ${lines.join(" | ")}`
+      : lines.join(" | "),
+    url: "/schedule",
+    tag: `sbt-morning-${dhakaDate}`,
+    icon: "/icon.svg",
+  };
+}
+
+/** Build a bilingual "Starts in ~30 min" notification payload for a scheduled match. */
+export function buildPrematchPayload(match: PrematchMatch): PushPayload {
+  const { def, startsAt, minutesAway } = match;
+  const url = MATCH_ID_RE.test(def.id) ? `/match/${def.id}` : "/schedule";
+  const timeLabel = `${timeBn(startsAt)} (${timeEnDhaka(startsAt)})`;
+  return {
+    title: `${bn(minutesAway)} মিনিটে ম্যাচ ${bn(def.no)} · Starts in ${minutesAway} min`,
+    body: `${teamPairLabel(def, "bn")} · ${teamPairLabel(def, "en")} · ${timeLabel}`,
+    url,
+    tag: `sbt-prematch-${def.id}`,
+    icon: "/icon.svg",
+  };
 }
