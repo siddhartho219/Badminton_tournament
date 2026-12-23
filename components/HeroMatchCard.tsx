@@ -5,6 +5,7 @@ import { CopyScoreButton } from "@/components/CopyScoreButton";
 import { Countdown } from "@/components/Countdown";
 import { Scoreboard } from "@/components/Scoreboard";
 import { Badge, Card } from "@/components/ui";
+import { TBD_DAY } from "@/lib/config";
 import { dayInfo } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { MatchView } from "@/lib/tournament";
@@ -20,7 +21,7 @@ export interface HeroMatchCardProps {
  */
 export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
   const { tr, digits, formatDate, formatTime, dayName, teamText } = useI18n();
-  const day = dayInfo(match.def.day);
+  const day = dayInfo(match.effectiveDay);
   const accent = day?.accent ?? "var(--color-volt)";
   const isDone = !isLive && match.status === "done";
   const cardTone = isLive
@@ -65,9 +66,9 @@ export function HeroMatchCard({ match, isLive }: HeroMatchCardProps) {
               )}
               <span className="text-xs leading-[1.4] text-muted">{stageText}</span>
             </div>
-            {day && match.startsAt !== null ? (
+            {match.effectiveDay !== TBD_DAY ? (
               <Badge variant="day" accent={accent}>
-                {dayName(match.def.day)} · {formatDate(match.def.day)}
+                {dayName(match.effectiveDay)} · {formatDate(match.effectiveDay)}
               </Badge>
             ) : (
               <Badge variant="neutral" className="border-volt-line/45 bg-volt-soft text-volt">

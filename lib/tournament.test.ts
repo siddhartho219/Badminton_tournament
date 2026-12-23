@@ -127,4 +127,63 @@ describe("tournament flow", () => {
     expect(t.byId["M13"].teamA?.id).toBe("a3");
     expect(t.byId["M13"].canScore).toBe(true);
   });
+
+  it("skips postponed matches when picking next and falls back only if all remaining are postponed", () => {
+    const t = buildTournament({
+      M01: done(15, 9),
+      M02: { ...emptyState(), postponed: true },
+      M03: done(15, 11),
+    });
+    // Fri · 25 Dec opener is M04, not postponed M02
+    expect(t.next?.def.id).toBe("M04");
+    expect(t.next?.effectiveDay).toBe("2026-12-25");
+
+    // If every remaining scheduled match is postponed, fall back gracefully
+    const allPostponed: Record<string, MatchState> = {};
+    for (let i = 1; i <= 15; i++) {
+      const id = `M${String(i).padStart(2, "0")}`;
+      allPostponed[id] = i <= 12 ? done(15, 10) : { ...emptyState(), postponed: true };
+    }
+    const tFallback = buildTournament(allPostponed);
+    expect(tFallback.next?.def.id).toBe("M13");
+  });
+
+  it("orders next match by effective dateOverride/timeOverride (TBD last)", () => {
+    // M01 & M03 done; M02 rescheduled to Thu Dec 24 at 21:30 (not postponed) -> comes before Fri Dec 25 M04
+    const tEarlier = buildTournament({
+      M01: done(15, 9),
+      M03: done(15, 11),
+      M02: {
+        ...emptyState(),
+        dateOverride: "2026-12-24",
+        timeOverride: "21:30",
+        postponed: false,
+      },
+    });
+    expect(tEarlier.next?.def.id).toBe("M02");
+    expect(tEarlier.next?.effectiveDay).toBe("2026-12-24");
+    expect(timeEn(tEarlier.next!.startsAt!)).toBe("9:30 PM");
+
+    // M02 rescheduled to Sat Dec 26 -> Fri Dec 25 M04 comes first
+    const tLater = buildTournament({
+      M01: done(15, 9),
+      M03: done(15, 11),
+      M02: {
+        ...emptyState(),
+        dateOverride: "2026-12-26",
+        timeOverride: "22:00",
+        postponed: false,
+      },
+    });
+    expect(tLater.next?.def.id).toBe("M04");
+
+    // Rescheduled knockout M13 with a future date beats undated TBD M14/M15
+    const groupsDone: Record<string, MatchState> = {};
+    for (let i = 1; i <= 12; i++) {
+      groupsDone[`M${String(i).padStart(2, "0")}`] = done(15, 10);
+    }
+    groupsDone.M14 = { ...emptyState(), dateOverride: "2026-12-28", timeOverride: "21:00" };
+    const tKo = buildTournament(groupsDone);
+    expect(tKo.next?.def.id).toBe("M14");
+  });
 });

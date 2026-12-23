@@ -142,7 +142,23 @@ export function buildTournament(states: Record<string, MatchState | undefined>):
 
   const views = MATCHES.map((m) => byId[m.id]);
   const live = views.find((v) => v.status === "live") ?? null;
-  const next = live ?? views.find((v) => v.status === "scheduled") ?? null;
+
+  const byEffectiveSchedule = (a: MatchView, b: MatchView): number => {
+    const aTbd = !a.effectiveDay || a.effectiveDay === TBD_DAY;
+    const bTbd = !b.effectiveDay || b.effectiveDay === TBD_DAY;
+    if (aTbd !== bTbd) return aTbd ? 1 : -1;
+    if (aTbd && bTbd) return a.def.no - b.def.no;
+
+    const ta = a.startsAt ?? Date.parse(`${a.effectiveDay}T23:59:59${TZ_OFFSET}`);
+    const tb = b.startsAt ?? Date.parse(`${b.effectiveDay}T23:59:59${TZ_OFFSET}`);
+    if (ta !== tb) return ta - tb;
+    return a.def.no - b.def.no;
+  };
+
+  const scheduled = views.filter((v) => v.status === "scheduled");
+  const activeScheduled = scheduled.filter((v) => !v.isPostponed);
+  const candidates = activeScheduled.length > 0 ? activeScheduled : scheduled;
+  const next = live ?? [...candidates].sort(byEffectiveSchedule)[0] ?? null;
   const final = byId["M15"];
 
   return {
