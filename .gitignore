@@ -45,3 +45,8 @@ next-env.d.ts
 firestore.rules.generated
 .firebase/
 firebase-debug.log
+
+# temporary screenshots, internal logs, and spot-check scripts
+docs/screenshots/
+docs/progress/
+check-*.mjs
