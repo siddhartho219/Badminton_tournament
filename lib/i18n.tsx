@@ -171,6 +171,42 @@ const DICT = {
       hintError: "অ্যালার্ট চালু করা যায়নি। আবার চেষ্টা করুন।",
       subLabel: "ম্যাচ শুরু, হোপ বল (১৩), গেম বল (১৪) ও ফাইনাল স্কোর।",
     },
+    tv: {
+      label: "টিভি",
+      aria: "টিভি মোড (পূর্ণ স্ক্রিন স্কোরবোর্ড) খুলুন",
+    },
+    hot: {
+      liveBadge: "লাইভ",
+      hotBadge: "হট",
+      liveText: (a: string, b: string, sa: number, sb: number) =>
+        `এখন চলছে · ${a} বনাম ${b} (${sa}–${sb})`,
+      latestText: (winner: string, loser: string, sa: number, sb: number) =>
+        `সর্বশেষ · ${winner} জিতেছে ${sa}–${sb} (${loser})`,
+      postponedText: (no: number) => `আপডেট · ম্যাচ ${bn(no)} স্থগিত হয়েছে`,
+      rescheduledText: (no: number) => `আপডেট · ম্যাচ ${bn(no)} এর সময় পরিবর্তন হয়েছে`,
+      tonightText: (a: string, b: string, time: string) =>
+        `আজ রাতে · পরের ম্যাচ ${a} বনাম ${b} (${time})`,
+      tonightTbdText: (a: string, b: string) =>
+        `পরের ম্যাচ · ${a} বনাম ${b}`,
+    },
+    hotCarousel: {
+      liveTitle: "লাইভ ম্যাচ",
+      latestTitle: "সর্বশেষ ফলাফল",
+      groupATitle: "গ্রুপ A",
+      groupBTitle: "গ্রুপ B",
+      knockoutTitle: "নকআউট",
+      upNextTitle: "পরের ম্যাচ",
+      pause: "বিরতি দিন",
+      play: "চালু করুন",
+      slideAria: (n: number, total: number) => `স্লাইড ${bn(n)}/${bn(total)}`,
+      wlShort: "জ–হা",
+      ptsShort: "পয়ে.",
+      noMatches: "এখনো কোনো ফলাফল নেই।",
+      allDone: "টুর্নামেন্ট সম্পন্ন হয়েছে।",
+      sf1: "সেমি ১",
+      sf2: "সেমি ২",
+      final: "ফাইনাল",
+    },
     admin: {
       backToPublic: "← পাবলিক সাইট",
       backToAllMatches: "← সব ম্যাচ",
@@ -447,6 +483,42 @@ const DICT = {
       hintUnconfigured: "Live alerts are not configured yet.",
       hintError: "Could not enable alerts. Please try again.",
       subLabel: "Match start, hope ball (13), game ball (14), and final.",
+    },
+    tv: {
+      label: "TV",
+      aria: "Open TV mode (full-screen scoreboard)",
+    },
+    hot: {
+      liveBadge: "LIVE",
+      hotBadge: "HOT",
+      liveText: (a: string, b: string, sa: number, sb: number) =>
+        `LIVE NOW · ${a} vs ${b} (${sa}–${sb})`,
+      latestText: (winner: string, loser: string, sa: number, sb: number) =>
+        `LATEST · ${winner} won ${sa}–${sb} vs ${loser}`,
+      postponedText: (no: number) => `UPDATE · Match ${no} postponed`,
+      rescheduledText: (no: number) => `UPDATE · Match ${no} rescheduled`,
+      tonightText: (a: string, b: string, time: string) =>
+        `TONIGHT · Next match ${a} vs ${b} at ${time}`,
+      tonightTbdText: (a: string, b: string) =>
+        `UP NEXT · ${a} vs ${b}`,
+    },
+    hotCarousel: {
+      liveTitle: "LIVE MATCH",
+      latestTitle: "LATEST RESULT",
+      groupATitle: "GROUP A",
+      groupBTitle: "GROUP B",
+      knockoutTitle: "KNOCKOUT",
+      upNextTitle: "UP NEXT",
+      pause: "Pause carousel",
+      play: "Play carousel",
+      slideAria: (n: number, total: number) => `Slide ${n} of ${total}`,
+      wlShort: "W–L",
+      ptsShort: "Pts",
+      noMatches: "No results yet.",
+      allDone: "Tournament complete.",
+      sf1: "SF1",
+      sf2: "SF2",
+      final: "Final",
     },
     admin: {
       backToPublic: "← Public Site",

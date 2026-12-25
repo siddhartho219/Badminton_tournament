@@ -11,6 +11,7 @@ import { Reveal } from "@/components/Reveal";
 import { ShuttleHero } from "@/components/ShuttleHero";
 import { HeroMatchSkeleton } from "@/components/Skeleton";
 import { WinterMist } from "@/components/WinterMist";
+import { WhatsHotTicker } from "@/components/WhatsHotTicker";
 import { Card, Section } from "@/components/ui";
 import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/lib/store";
@@ -122,6 +123,8 @@ export default function Home() {
         </div>
       </ShuttleHero>
 
+      <WhatsHotTicker />
+
       <Reveal>
         <div className="grid grid-cols-3 gap-2 sm:gap-3">
           {QUICK_KEYS.map((c) => (
@@ -149,7 +152,7 @@ export default function Home() {
       </Reveal>
 
       {ready && recent.length > 0 && (
-        <Section title={tr.hero.recentTitle} rule>
+        <Section id="results" className="scroll-mt-24" title={tr.hero.recentTitle} rule>
           <div className="space-y-2">
             {recent.map((v, i) => (
               <Reveal key={v.def.id} delay={i * 0.05}>

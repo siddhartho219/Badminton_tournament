@@ -24,6 +24,8 @@ export function HomeStandings() {
 
   return (
     <Section
+      id="standings"
+      className="scroll-mt-24"
       title={tr.groups.homeTitle}
       rule
       meta={
