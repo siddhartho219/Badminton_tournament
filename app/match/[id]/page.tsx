@@ -8,7 +8,7 @@ import { PushAlertButton } from "@/components/PushAlertButton";
 import { RallyTimeline } from "@/components/RallyTimeline";
 import { Scoreboard } from "@/components/Scoreboard";
 import { Badge, Card, PageHeader } from "@/components/ui";
-import { LABELS } from "@/lib/config";
+import { LABELS, TBD_DAY } from "@/lib/config";
 import { dayInfo } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useTournament } from "@/lib/store";
@@ -32,17 +32,24 @@ export default function MatchPage() {
 
   const v = t.byId[id];
   if (!v) notFound();
-  const day = dayInfo(v.def.day);
+  const day = dayInfo(v.effectiveDay);
   const stageLabel =
     v.def.stage === "group"
       ? tr.hero.groupStage
       : v.def.stage === "sf"
         ? tr.hero.sf
         : tr.hero.final;
-  const isTbd = !day || v.startsAt === null;
+  const isTbd = v.effectiveDay === TBD_DAY;
   const scheduleDesc = isTbd
     ? `${tr.status.tbdFull} · ${tr.schedule.knockoutNote}`
-    : `${dayName(v.def.day, true)}, ${formatDate(v.def.day)} · ${formatTime(v.startsAt!)}`;
+    : v.startsAt !== null
+      ? `${dayName(v.effectiveDay, true)}, ${formatDate(v.effectiveDay)} · ${formatTime(v.startsAt)}`
+      : `${dayName(v.effectiveDay, true)}, ${formatDate(v.effectiveDay)} · ${tr.status.tbd}`;
+
+  const origLabel =
+    v.def.day === TBD_DAY || v.originalStartsAt === null
+      ? tr.status.tbdFull
+      : `${dayName(v.def.day, true)}, ${formatDate(v.def.day)} · ${formatTime(v.originalStartsAt)}`;
 
   const calloutTeams = v.callout
     ? v.callout.sides
@@ -68,12 +75,36 @@ export default function MatchPage() {
             {v.def.group ? ` · ${tr.hero.group} ${v.def.group}` : ""}
           </span>
         }
-        description={scheduleDesc}
+        description={
+          <span className="flex flex-col gap-1">
+            <span>{scheduleDesc}</span>
+            {(v.hasTimeOrDateOverride || v.startedAt !== null) && (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                {v.hasTimeOrDateOverride && (
+                  <span>
+                    {tr.matchMeta.originally}{" "}
+                    <span className="line-through opacity-80 tabular-nums">{origLabel}</span>
+                  </span>
+                )}
+                {v.startedAt !== null && (
+                  <span className="inline-flex items-center rounded-full border border-line bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-fg/85">
+                    {tr.matchMeta.startedAt} {formatTime(v.startedAt)}
+                  </span>
+                )}
+              </span>
+            )}
+          </span>
+        }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {v.status === "live" && (
               <Badge variant="status" status="live" className="px-3 py-1">
                 {tr.status.live}
+              </Badge>
+            )}
+            {v.isPostponed && (
+              <Badge variant="status" status="tie" className="px-3 py-1">
+                {tr.status.postponed}
               </Badge>
             )}
             {isTbd ? (
@@ -81,8 +112,8 @@ export default function MatchPage() {
                 {tr.status.tbd}
               </Badge>
             ) : (
-              <Badge variant="day" accent={day.accent}>
-                {dayName(v.def.day)}
+              <Badge variant="day" accent={day?.accent ?? "var(--color-volt)"}>
+                {dayName(v.effectiveDay)}
               </Badge>
             )}
           </div>

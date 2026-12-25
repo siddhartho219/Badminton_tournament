@@ -87,6 +87,14 @@ const DICT = {
       finished: "ম্যাচ শেষ",
       winner: "বিজয়ী",
     },
+    matchMeta: {
+      originally: "পূর্বনির্ধারিত:",
+      startedAt: "শুরু হয়েছে:",
+      originalDeclared: "মূল নির্ধারিত সময়:",
+      actualStarted: "প্রকৃত শুরু:",
+      notRecorded: "সংরক্ষিত নেই",
+      notStartedYet: "এখনো শুরু হয়নি",
+    },
     groups: {
       eyebrow: "গ্রুপ পর্ব",
       title: "গ্রুপ টেবিল",
@@ -350,6 +358,14 @@ const DICT = {
       livePlay: "Match in progress",
       finished: "Match finished",
       winner: "Winner",
+    },
+    matchMeta: {
+      originally: "Originally:",
+      startedAt: "Started:",
+      originalDeclared: "Original declared:",
+      actualStarted: "Actual started:",
+      notRecorded: "Not recorded",
+      notStartedYet: "Not started yet",
     },
     groups: {
       eyebrow: "Group stage",

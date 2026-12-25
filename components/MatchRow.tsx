@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui";
+import { TBD_DAY } from "@/lib/config";
 import { dayInfo } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import type { MatchView } from "@/lib/tournament";
 
 export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
-  const { tr, digits, formatTime, teamText } = useI18n();
+  const { tr, digits, formatDate, formatTime, dayName, teamText } = useI18n();
   const a = teamText(v.teamA, v.placeholderA, v.def, "a");
   const b = teamText(v.teamB, v.placeholderB, v.def, "b");
   const tag =
@@ -17,6 +18,12 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
         ? tr.hero.sf
         : tr.hero.final;
   const day = dayInfo(v.effectiveDay);
+  const origIsTbd = v.def.day === TBD_DAY || v.originalStartsAt === null;
+  const origLabel = origIsTbd
+    ? tr.status.tbdFull
+    : v.effectiveDay !== v.def.day
+      ? `${dayName(v.def.day)} ${formatDate(v.def.day)} · ${formatTime(v.originalStartsAt!)}`
+      : `${dayName(v.def.day)} · ${formatTime(v.originalStartsAt!)}`;
 
   return (
     <Link
@@ -65,11 +72,36 @@ export function MatchRow({ v, href }: { v: MatchView; href?: string }) {
             </span>
           </span>
         </div>
+
+        {(v.hasTimeOrDateOverride || v.startedAt !== null) && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] leading-[1.35] text-muted">
+            {v.hasTimeOrDateOverride && (
+              <span className="min-w-0">
+                {v.status !== "scheduled" && v.startsAt !== null && (
+                  <span className="mr-1.5 font-semibold text-fg/85 tabular-nums">
+                    {formatTime(v.startsAt)}
+                  </span>
+                )}
+                {tr.matchMeta.originally}{" "}
+                <span className="line-through opacity-80 tabular-nums">{origLabel}</span>
+              </span>
+            )}
+            {v.startedAt !== null && (
+              <span className="inline-flex shrink-0 items-center rounded-full border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-fg/80">
+                {tr.matchMeta.startedAt} {formatTime(v.startedAt)}
+              </span>
+            )}
+          </div>
+        )}
       </div>
       <div className="shrink-0 text-right">
         {v.status === "scheduled" ? (
           v.startsAt !== null ? (
-            <span className="whitespace-nowrap text-xs font-medium tabular-nums text-muted sm:text-sm">
+            <span
+              className={`whitespace-nowrap text-xs tabular-nums sm:text-sm ${
+                v.hasTimeOrDateOverride ? "font-bold text-fg" : "font-medium text-muted"
+              }`}
+            >
               {formatTime(v.startsAt)}
             </span>
           ) : (

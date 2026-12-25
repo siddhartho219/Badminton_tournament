@@ -150,4 +150,34 @@ describe("groupMatchesByDay and reschedule overrides", () => {
     expect(formatTimeHHmmDhaka(t.byId["M01"].startsAt!)).toBe("21:00");
     expect(nextMatchOnDay(t.byId["M03"], t.views)).toBeNull();
   });
+
+  it("sorts matches within a day by effective timeOverride and keeps originalStartsAt/startedAt accurate", () => {
+    const actualStartMs = Date.parse("2026-12-23T21:12:00+06:00");
+    const t = buildTournament({
+      M01: { ...emptyState(), started: true, startedAt: actualStartMs, timeOverride: "22:00" },
+      M02: { ...emptyState(), started: true, events: "a".repeat(15) }, // finished with no startedAt
+      M03: { ...emptyState(), timeOverride: "20:45" },
+    });
+
+    const dec23 = groupMatchesByDay(t.views).days.find((d) => d.date === "2026-12-23")!;
+    // Effective times: M03 (20:45) -> M02 (21:40 seed) -> M01 (22:00)
+    expect(dec23.matches.map((m) => m.def.id)).toEqual(["M03", "M02", "M01"]);
+
+    expect(timeEn(t.byId["M01"].originalStartsAt!)).toBe("9:00 PM");
+    expect(timeEn(t.byId["M01"].startsAt!)).toBe("10:00 PM");
+    expect(t.byId["M01"].hasTimeOrDateOverride).toBe(true);
+    expect(t.byId["M01"].startedAt).toBe(actualStartMs);
+    expect(timeEn(t.byId["M01"].startedAt!)).toBe("9:12 PM");
+
+    // Finished match without startedAt stays null (never invents a fake timestamp)
+    expect(t.byId["M02"].startedAt).toBeNull();
+    expect(t.byId["M02"].hasTimeOrDateOverride).toBe(false);
+
+    // Override matching original seed date/time does not trigger redundant "Originally:" label
+    const tSame = buildTournament({
+      M02: { ...emptyState(), dateOverride: "2026-12-23", timeOverride: "21:40", postponed: true },
+    });
+    expect(tSame.byId["M02"].hasTimeOrDateOverride).toBe(false);
+    expect(tSame.byId["M02"].hasScheduleOverride).toBe(true);
+  });
 });

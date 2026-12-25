@@ -74,8 +74,13 @@ export function ReschedulePanel({ match, nextOnDay, onSaveMatch, onError }: Resc
   };
 
   const originalSummary = () => {
-    if (match.def.day === TBD_DAY) return tr.status.tbdFull;
-    return `${dayName(match.def.day)} · ${formatDate(match.def.day)}`;
+    if (match.def.day === TBD_DAY || match.originalStartsAt === null) return tr.status.tbdFull;
+    return `${dayName(match.def.day)} · ${formatDate(match.def.day)}, ${formatTime(match.originalStartsAt)}`;
+  };
+
+  const actualStartSummary = () => {
+    if (match.startedAt !== null) return formatTime(match.startedAt);
+    return match.status === "scheduled" ? tr.matchMeta.notStartedYet : tr.matchMeta.notRecorded;
   };
 
   const flash = (msg: string) => {
@@ -248,15 +253,27 @@ export function ReschedulePanel({ match, nextOnDay, onSaveMatch, onError }: Resc
           {tr.admin.rescheduleHint}
         </p>
 
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-          <span>
-            <strong className="text-fg">{tr.admin.rescheduleCurrent}</strong> {currentSummary()}
-          </span>
-          {match.hasScheduleOverride && (
-            <span>
-              <strong className="text-fg">{tr.admin.rescheduleOriginal}</strong> {originalSummary()}
+        <div className="grid gap-2 rounded-2xl border border-line bg-surface-2/50 p-3 text-xs sm:grid-cols-3">
+          <div>
+            <span className="block text-[11px] text-muted">{tr.admin.rescheduleCurrent}</span>
+            <span className="mt-0.5 block font-semibold text-fg tabular-nums">{currentSummary()}</span>
+          </div>
+          <div>
+            <span className="block text-[11px] text-muted">{tr.matchMeta.originalDeclared}</span>
+            <span
+              className={`mt-0.5 block font-semibold tabular-nums ${
+                match.hasTimeOrDateOverride ? "text-muted line-through" : "text-fg"
+              }`}
+            >
+              {originalSummary()}
             </span>
-          )}
+          </div>
+          <div>
+            <span className="block text-[11px] text-muted">{tr.matchMeta.actualStarted}</span>
+            <span className="mt-0.5 block font-semibold text-fg tabular-nums">
+              {actualStartSummary()}
+            </span>
+          </div>
         </div>
 
         {/* Date + Time Pickers */}

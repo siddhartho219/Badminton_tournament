@@ -42,6 +42,8 @@ async function firePushAlert(payload: NotifyRequestBody): Promise<void> {
   if (!res.ok) throw new Error(`notify_${res.status}`);
 }
 
+const currentMs = () => Date.now();
+
 function RollingDigit({ value }: { value: number }) {
   return (
     <span className="relative inline-block overflow-hidden align-bottom">
@@ -143,7 +145,12 @@ function Scorer({ id }: { id: string }) {
 
   const rally = (s: Side) => {
     setLastTap(s);
-    void run({ ...st, started: true, events: st.events + s });
+    void run({
+      ...st,
+      started: true,
+      startedAt: st.startedAt ?? currentMs(),
+      events: st.events + s,
+    });
   };
   const undo = () => void run({ ...st, events: st.events.slice(0, -1) });
 
@@ -335,7 +342,13 @@ function Scorer({ id }: { id: string }) {
                 fullWidth
                 className="mt-4 min-h-[56px] text-base"
                 disabled={isFirebaseConfigured && saving}
-                onClick={() => void run({ ...st, started: true })}
+                onClick={() =>
+                  void run({
+                    ...st,
+                    started: true,
+                    startedAt: st.startedAt ?? currentMs(),
+                  })
+                }
               >
                 {tr.admin.startMatch}
               </Button>

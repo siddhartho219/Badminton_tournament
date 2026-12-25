@@ -26,6 +26,10 @@ function normalize(d: Record<string, unknown>): MatchState {
     dateOverride: typeof d.dateOverride === "string" && DATE_RE.test(d.dateOverride) ? d.dateOverride : null,
     timeOverride: typeof d.timeOverride === "string" && TIME_RE.test(d.timeOverride) ? d.timeOverride : null,
     postponed: d.postponed === true,
+    startedAt:
+      typeof d.startedAt === "number" && Number.isFinite(d.startedAt) && d.startedAt > 0
+        ? d.startedAt
+        : null,
   };
 }
 
@@ -99,6 +103,10 @@ export function TournamentProvider({ children }: { children: ReactNode }) {
       dateOverride: next.dateOverride ?? null,
       timeOverride: next.timeOverride ?? null,
       postponed: next.postponed === true,
+      startedAt:
+        typeof next.startedAt === "number" && Number.isFinite(next.startedAt) && next.startedAt > 0
+          ? next.startedAt
+          : null,
     };
     if (!isFirebaseConfigured) {
       setStates((prev) => ({ ...prev, [matchId]: clean }));

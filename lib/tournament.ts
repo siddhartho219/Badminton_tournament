@@ -20,7 +20,10 @@ export interface MatchView {
   callout: Callout;
   effectiveDay: string;
   startsAt: number | null; // epoch ms, or null when date/time is TBD
+  originalStartsAt: number | null; // epoch ms from static seed def, or null for TBD
+  startedAt: number | null; // actual start Unix ms when recorded (never invented)
   isPostponed: boolean;
+  hasTimeOrDateOverride: boolean;
   hasScheduleOverride: boolean;
   canScore: boolean;
 }
@@ -81,6 +84,11 @@ export function buildTournament(states: Record<string, MatchState | undefined>):
     }
     const status: Status = winner ? "done" : state.started || state.events.length > 0 ? "live" : "scheduled";
     const canScore = !!teamA && !!teamB;
+    const effectiveDay = effectiveDayOf(def, state);
+    const startsAt = startsAtOf(def, state);
+    const originalStartsAt = startsAtOf(def);
+    const hasTimeOrDateOverride =
+      effectiveDay !== def.day || startsAt !== originalStartsAt;
     return {
       def,
       state,
@@ -95,9 +103,15 @@ export function buildTournament(states: Record<string, MatchState | undefined>):
       loserTeam: winner ? (winner === "a" ? teamB : teamA) : null,
       server: status === "live" && !state.manual ? serverOf(state.firstServer, game.rallies) : null,
       callout: state.manual ? null : calloutOf({ ...game }),
-      effectiveDay: effectiveDayOf(def, state),
-      startsAt: startsAtOf(def, state),
+      effectiveDay,
+      startsAt,
+      originalStartsAt,
+      startedAt:
+        typeof state.startedAt === "number" && Number.isFinite(state.startedAt) && state.startedAt > 0
+          ? state.startedAt
+          : null,
       isPostponed: state.postponed === true,
+      hasTimeOrDateOverride,
       hasScheduleOverride: Boolean(state.dateOverride || state.timeOverride || state.postponed),
       canScore,
     };

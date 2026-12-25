@@ -48,6 +48,8 @@ export interface MatchState {
   timeOverride?: string | null;
   /** True when organizer marks a scheduled match as postponed. */
   postponed?: boolean;
+  /** Unix ms timestamp recorded when organizer taps Start Match (or first rally). */
+  startedAt?: number | null;
 }
 
 export const emptyState = (): MatchState => ({
@@ -60,4 +62,5 @@ export const emptyState = (): MatchState => ({
   dateOverride: null,
   timeOverride: null,
   postponed: false,
+  startedAt: null,
 });
