@@ -106,9 +106,13 @@ export default function GroupsPage() {
                             <span className="sm:hidden" title={cols.lostFull}>{cols.lostShort}</span>
                             <span className="hidden sm:inline">{cols.lostFull}</span>
                           </th>
-                          <th scope="col" className="px-1 py-2.5 text-center sm:px-3 sm:py-3">
+                          <th scope="col" className="px-1 py-2.5 text-center sm:px-2 sm:py-3">
                             <span className="sm:hidden" title={cols.pdFull}>{cols.pdShort}</span>
                             <span className="hidden sm:inline">{cols.pdFull}</span>
+                          </th>
+                          <th scope="col" className="px-1 py-2.5 text-center sm:px-2 sm:py-3">
+                            <span className="sm:hidden" title={cols.ptsFull}>{cols.ptsShort}</span>
+                            <span className="hidden sm:inline">{cols.ptsFull}</span>
                           </th>
                           <th scope="col" className="whitespace-nowrap py-2.5 pl-1 pr-2 text-center sm:px-4 sm:py-3">
                             {cols.form}
@@ -155,8 +159,15 @@ export default function GroupsPage() {
                               <td className="px-0.5 py-2.5 text-center tabular-nums sm:px-2 sm:py-3">
                                 {digits(r.lost)}
                               </td>
-                              <td className="px-1 py-2.5 text-center tabular-nums sm:px-3 sm:py-3">
+                              <td className="px-1 py-2.5 text-center tabular-nums sm:px-2 sm:py-3">
                                 {r.pd > 0 ? `+${digits(r.pd)}` : r.pd < 0 ? `−${digits(-r.pd)}` : digits(0)}
+                              </td>
+                              <td
+                                className={`px-1 py-2.5 text-center font-extrabold tabular-nums sm:px-2 sm:py-3 ${
+                                  r.points > 0 ? "text-volt" : r.points < 0 ? "text-ember" : "text-muted"
+                                }`}
+                              >
+                                {r.points > 0 ? `+${digits(r.points)}` : r.points < 0 ? `−${digits(-r.points)}` : digits(0)}
                               </td>
                               <td className="py-2.5 pl-1 pr-2 text-center sm:px-4 sm:py-3">
                                 <FormStrip

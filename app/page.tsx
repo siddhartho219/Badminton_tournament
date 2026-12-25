@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { HeroCourtLines } from "@/components/HeroCourtLines";
 import { HeroMatchCard } from "@/components/HeroMatchCard";
+import { HomeStandings } from "@/components/HomeStandings";
 import { MatchRow } from "@/components/MatchRow";
 import { PushAlertButton } from "@/components/PushAlertButton";
 import { Reveal } from "@/components/Reveal";
@@ -158,6 +159,8 @@ export default function Home() {
           </div>
         </Section>
       )}
+
+      <HomeStandings />
       </div>
     </>
   );

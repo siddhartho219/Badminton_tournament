@@ -10,6 +10,8 @@ export interface Row {
   played: number;
   won: number;
   lost: number;
+  /** Group points: +1 per win, -1 per loss (0 when unplayed). */
+  points: number;
   pf: number; // points for
   pa: number; // points against
   pd: number; // point difference
@@ -28,7 +30,7 @@ function headToHead(x: string, y: string, results: Result[]): number {
 
 /**
  * Agreed tiebreak order:
- *  1. match wins
+ *  1. points (+1 per win, -1 per loss)
  *  2. head-to-head (only for a 2-way tie)
  *  3. point difference
  *  4. points scored
@@ -36,7 +38,10 @@ function headToHead(x: string, y: string, results: Result[]): number {
  */
 export function computeStandings(teamIds: string[], results: Result[]): Row[] {
   const rows = new Map<string, Row>(
-    teamIds.map((id) => [id, { teamId: id, played: 0, won: 0, lost: 0, pf: 0, pa: 0, pd: 0, tiedWithNext: false }]),
+    teamIds.map((id) => [
+      id,
+      { teamId: id, played: 0, won: 0, lost: 0, points: 0, pf: 0, pa: 0, pd: 0, tiedWithNext: false },
+    ]),
   );
 
   for (const r of results) {
@@ -57,15 +62,18 @@ export function computeStandings(teamIds: string[], results: Result[]): Row[] {
       ra.lost++;
     }
   }
-  for (const row of rows.values()) row.pd = row.pf - row.pa;
+  for (const row of rows.values()) {
+    row.pd = row.pf - row.pa;
+    row.points = row.won - row.lost;
+  }
 
-  const byWins = [...rows.values()].sort((x, y) => y.won - x.won);
+  const byPoints = [...rows.values()].sort((x, y) => y.points - x.points);
   const out: Row[] = [];
 
-  for (let i = 0; i < byWins.length; ) {
+  for (let i = 0; i < byPoints.length; ) {
     let j = i;
-    while (j < byWins.length && byWins[j].won === byWins[i].won) j++;
-    const group = byWins.slice(i, j);
+    while (j < byPoints.length && byPoints[j].points === byPoints[i].points) j++;
+    const group = byPoints.slice(i, j);
 
     const cmp = (x: Row, y: Row): number => {
       if (group.length === 2) {
