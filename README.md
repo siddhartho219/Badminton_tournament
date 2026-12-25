@@ -179,7 +179,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 │   └── *.test.ts                    # Vitest unit tests
 ├── e2e/                             # Playwright end-to-end tests
 ├── scripts/                         # Screenshot capture & rules deployment scripts
-├── docs/                            # Architecture, decisions, screenshots, progress logs
+├── docs/                            # Architecture and decision records (ARCHITECTURE.md, DECISIONS.md)
 ├── firestore.rules                  # Server-side Firestore security rules
 ├── vercel.json                      # Daily morning push reminder cron
 └── .github/workflows/ci.yml         # CI: lint, typecheck, test, build

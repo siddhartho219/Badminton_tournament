@@ -49,4 +49,5 @@ firebase-debug.log
 # temporary screenshots, internal logs, and spot-check scripts
 docs/screenshots/
 docs/progress/
+docs/PROMPT_QUEUE.md
 check-*.mjs

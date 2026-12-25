@@ -12,7 +12,7 @@ Short records of the key decisions made for the Ramkanai Tournament site, writte
 
 - **Context**: The site had to launch quickly for a real tournament day on weak court Wi-Fi, with no dedicated backend server to run or maintain.
 - **Decision**: Use Cloud Firestore (real-time `onSnapshot` listeners + `persistentLocalCache` for multi-tab offline resilience) and Firebase Google Sign-In, enforced by `firestore.rules`. Keep an automatic `localStorage` **local mode** when Firebase environment variables are absent so development and testing require zero cloud setup.
-- **Trade-off**: Firestore is a document store rather than a relational database, which ties the current data layer directly to Firebase. A future task (see `docs/PROMPT_QUEUE.md`, P7) plans to introduce a repository adapter to evaluate Supabase/Postgres without disturbing the Firebase launch path.
+- **Trade-off**: Firestore is a document store rather than a relational database, which ties the current data layer directly to Firebase. A future iteration could introduce a repository adapter to evaluate Supabase/Postgres without disturbing the Firebase launch path.
 
 ## 3. Single game to 15, no deuce, 14→13 drop rule
 
@@ -39,4 +39,4 @@ Short records of the key decisions made for the Ramkanai Tournament site, writte
 
 - **Context**: The design system and upcoming UI tasks require repeatable mobile (`390×844`) and desktop (`1280×800`) screenshots plus reduced-motion checks, and P6 adds end-to-end tests in local mode.
 - **Decision**: Add `playwright` as a `devDependency` and drive it from `scripts/screenshots.mjs` against `next start`. It is never bundled into client code or required at runtime.
-- **Consequence**: Reviewers can verify Bengali rendering, layout, contrast, and focus states from committed screenshots under `docs/screenshots/`, and re-run `npm run screenshots` after any UI change.
+- **Consequence**: Reviewers can verify Bengali rendering, layout, contrast, and focus states locally by running `npm run screenshots` (writes to the gitignored `docs/screenshots/` directory) after any UI change.
